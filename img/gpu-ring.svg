@@ -1,0 +1,20 @@
+<svg viewBox="0 0 550 100" width="550" height="100" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(188.0,5)">
+<rect x="0" y="0" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="16" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="102" y="0" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="138" y="16" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="102" y="60" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="138" y="76" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="0" y="60" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="76" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<line x1="72.00" y1="15.00" x2="92.00" y2="15.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="102.00,15.00 92.00,18.00 92.00,12.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="138.00" y1="30.00" x2="138.00" y2="50.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="138.00,60.00 135.00,50.00 141.00,50.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="102.00" y1="75.00" x2="82.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="72.00,75.00 82.00,72.00 82.00,78.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="36.00" y1="60.00" x2="36.00" y2="40.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="36.00,30.00 39.00,40.00 33.00,40.00" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>

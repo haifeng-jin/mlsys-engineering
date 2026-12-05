@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Eager vs. compiled — MLSys Engineering</title>
+    <meta name="description" content="We now have two ways to run the same linear layer. In eager mode, introduced in CPU-GPU overlap, PyTorch runs each op as soon as Python reaches it, launching…">
+    <link rel="canonical" href="https://mlsys.engineering/compilers/eager-vs-compiled/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Eager vs. compiled — MLSys Engineering">
+    <meta property="og:description" content="We now have two ways to run the same linear layer. In eager mode, introduced in CPU-GPU overlap, PyTorch runs each op as soon as Python reaches it, launching…">
+    <meta property="og:url" content="https://mlsys.engineering/compilers/eager-vs-compiled/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Eager vs. compiled — MLSys Engineering">
+    <meta name="twitter:description" content="We now have two ways to run the same linear layer. In eager mode, introduced in CPU-GPU overlap, PyTorch runs each op as soon as Python reaches it, launching…">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../preface/">Preface</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/inner-dimension-tiling/">Inner-dimension tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/eager-vs-compiled/"><span
+                            class="toc-current">Eager vs. compiled</span></a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="section-title" id="eager-vs-compiled">
+  <h2>11.7. Eager vs. compiled</h2>
+</div>
+
+<p>We now have two ways to run the same linear layer. In eager mode, introduced in <a href="../../frameworks/cpu-gpu-overlap/#cpu-gpu-overlap">CPU-GPU overlap</a>, PyTorch runs each op as soon as Python reaches it, launching one kernel per op. In compiled mode, <code>torch.compile</code> first captures the whole function and optimizes it, so the GPU runs fewer, fused kernels like <code>addmm</code>. If compiled mode is faster, why does anyone still use eager mode?</p>
+<p>To compare the two modes, let's add an <code>if</code> to our linear layer that checks a value computed on the GPU, like the data-dependent control flow in <a href="../../frameworks/cpu-gpu-overlap/#code-data-dependent-sync">Code 24</a>, as shown in the following code.</p>
+<div class="listingblock" id="code-graph-break-example">
+    <div class="title">Code 36. A linear layer with a data-dependent branch.</div>
+    <div class="codehilite"><pre><span></span><code><span class="nd">@torch</span><span class="o">.</span><span class="n">compile</span>  <span class="c1"># Remove this line for eager mode.</span>
+<span class="k">def</span><span class="w"> </span><span class="nf">linear_layer</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">b</span><span class="p">):</span>
+    <span class="n">y</span> <span class="o">=</span> <span class="n">x</span> <span class="o">@</span> <span class="n">w</span> <span class="o">+</span> <span class="n">b</span>
+    <span class="k">if</span> <span class="n">y</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">item</span><span class="p">()</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">:</span>
+        <span class="n">y</span> <span class="o">=</span> <span class="n">y</span> <span class="o">*</span> <span class="mi">2</span>
+    <span class="k">return</span> <span class="n">y</span>
+</code></pre></div>
+</div>
+
+<p>The following figure shows the profiler trace of running this code twice in eager mode.</p>
+<div class="imageblock text-center" id="profiler-eager-graph-break">
+    <div class="content">
+        <svg viewBox="0 0 550 102" width="550" height="102" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(1.649999999999995,10)">
+<text x="52" y="15.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">CPU</text>
+<rect x="64" y="0" width="37" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="82.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">matmul</text>
+<rect x="101" y="0" width="37" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="119.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">add</text>
+<rect x="138" y="0" width="36" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="156.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="221" y="0" width="37" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="239.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<rect x="258" y="0" width="37" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="276.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">matmul</text>
+<rect x="295" y="0" width="37" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="313.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">add</text>
+<rect x="332" y="0" width="36" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="350.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="415" y="0" width="37" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="433.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<text x="52" y="43.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU</text>
+<rect x="101" y="28" width="66" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="134.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">matmul</text>
+<rect x="167" y="28" width="32" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="183.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">add</text>
+<rect x="199" y="28" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="258" y="28" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="269.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<rect x="295" y="28" width="66" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="328.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">matmul</text>
+<rect x="361" y="28" width="32" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="377.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">add</text>
+<rect x="393" y="28" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="404.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="452" y="28" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="463.0" y="43.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<line x1="64.00" y1="72.00" x2="499.00" y2="72.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="509.00,72.00 499.00,75.00 499.00,69.00" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 65. Eager mode over two calls.</div>
+</div>
+
+<p>As you can see, the GPU starts working right away, and every op launches its own kernel. However, the CPU waits at <code>.item()</code> for the GPU to finish <code>sum</code>, leaving the GPU idle while <code>mul</code> is launched. Between the two calls, <code>mul</code> is also too short to cover the launch of the next <code>matmul</code>, so the GPU finishes <code>mul</code> and sits idle waiting for the CPU.</p>
+<p>Even with these gaps, eager mode is easy to work with because what you write is what runs. You can print any tensor in the middle of the model, or step through it line by line with a Python debugger. Any Python code works too, like the <code>if</code> above or a <code>while</code> loop that stops based on a tensor's value. This is why researchers usually start in eager mode when trying out a new idea or tracking down a bug.</p>
+<p>Compiled mode is not as simple. While tracing, <code>y</code> is a symbolic tensor with no values, so the compiler cannot tell which branch the <code>if</code> takes. Instead, <code>torch.compile</code> ends the graph right before <code>.item()</code>, runs the <code>if</code> in eager mode, and starts a new graph after it. This is called a <strong>graph break</strong>. The same happens with data-dependent ops like <code>x[x &gt; 0]</code>, since the compiler cannot know how many elements it returns. The following figure shows the profiler trace of running the code twice in compiled mode.</p>
+<div class="imageblock text-center" id="profiler-compiled-graph-break">
+    <div class="content">
+        <svg viewBox="0 0 550 158" width="550" height="158" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(3.84999999999998,10)">
+<text x="66" y="15.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">CPU</text>
+<rect x="78" y="0" width="103" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="129.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g1</text>
+<rect x="272" y="0" width="74" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="309.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g2</text>
+<rect x="346" y="0" width="22" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="357.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g1</text>
+<rect x="459" y="0" width="22" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="470.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g2</text>
+<text x="66" y="43.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">compile</text>
+<rect x="78" y="28" width="81" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="28" width="51" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="66" y="71.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">launch</text>
+<rect x="159" y="56" width="22" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="323" y="56" width="23" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="346" y="56" width="22" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="459" y="56" width="22" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="66" y="99.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU</text>
+<rect x="181" y="84" width="69" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="215.5" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">addmm</text>
+<rect x="250" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="261.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="346" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="357.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<rect x="368" y="84" width="69" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402.5" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">addmm</text>
+<rect x="437" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="448.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="481" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<line x1="78.00" y1="128.00" x2="513.00" y2="128.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="523.00,128.00 513.00,131.00 513.00,125.00" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 66. Compiled mode over two calls.</div>
+</div>
+
+<p>The graph break splits the code into two graphs: <code>g1</code> covers <code>x @ w + b</code> and <code>sum</code> (with the first two fused into <code>addmm</code>), and <code>g2</code> covers <code>y * 2</code>. On the CPU, each graph call is broken into <code>compile</code> and <code>launch</code>. On the first call, the CPU compiles <code>g1</code>, launches both of its kernels in one short step, waits at <code>.item()</code> just like in eager mode, and then compiles and launches <code>g2</code>. The GPU sits idle during both compiles. On the second call, both graphs are already compiled, so the CPU skips <code>compile</code> and goes straight to <code>launch</code>, making the call faster than in eager mode.</p>
+<p>This trace shows both sides of compiled mode. Once compiled, each call runs fewer and faster kernels, with less work on the CPU to launch them. However, the first call is slow. The compile steps are drawn short here to fit in the figure. In practice, they often take seconds or even minutes, while each call takes only microseconds. Graph breaks also limit the speedup, since the compiler cannot fuse ops across them, and the CPU still has to wait at <code>.item()</code>. Debugging is harder too, because the GPU runs generated kernels instead of your Python lines, so there is no line to step into.</p>
+<p>So which one should you use? Compiled mode pays off when the same code runs many times, like a long training run or a model serving production traffic, where the compile time is tiny compared to the total. Eager mode is better when the code changes often, like when trying out a new idea or tracking down a bug. A common workflow is to develop in eager mode, then wrap the model with <code>torch.compile</code> once it works.</p>
+<p>Throughout this chapter, we have seen how an ML compiler traces your model into a computation graph, optimizes it, and compiles fast GPU kernels on the fly. When a model fits the compiler's rules, you get these speedups automatically just by adding <code>torch.compile</code>. Still, an automated compiler cannot optimize every pattern, and sometimes you want direct control over how a kernel runs on the GPU. In the next chapter, we will look at kernel languages to see how to write fast GPU kernels yourself.</p>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../../kernel-languages/">Kernel languages</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>

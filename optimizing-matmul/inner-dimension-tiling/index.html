@@ -1,0 +1,965 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Inner-dimension tiling — MLSys Engineering</title>
+    <meta name="description" content="The tiling strategy in the previous section has a major limit: it loads entire rows of A and entire columns of B into shared memory at once. For a large…">
+    <link rel="canonical" href="https://mlsys.engineering/optimizing-matmul/inner-dimension-tiling/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Inner-dimension tiling — MLSys Engineering">
+    <meta property="og:description" content="The tiling strategy in the previous section has a major limit: it loads entire rows of A and entire columns of B into shared memory at once. For a large…">
+    <meta property="og:url" content="https://mlsys.engineering/optimizing-matmul/inner-dimension-tiling/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Inner-dimension tiling — MLSys Engineering">
+    <meta name="twitter:description" content="The tiling strategy in the previous section has a major limit: it loads entire rows of A and entire columns of B into shared memory at once. For a large…">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../preface/">Preface</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/inner-dimension-tiling/"><span
+                            class="toc-current">Inner-dimension tiling</span></a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/eager-vs-compiled/">Eager vs. compiled</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="section-title" id="tiling-memory-optimization">
+  <h2>8.3. Inner-dimension tiling</h2>
+</div>
+
+<p>The tiling strategy in the previous section has a major limit: it loads entire rows of A and entire columns of B into shared memory at once. For a large matrix, even a single row may be too long to fit in shared memory.</p>
+<p>Even when full rows do fit, there is still room to improve arithmetic intensity. Look at the following figure. On the left, we load one full row of A (red) and one full column of B (blue). On the right, we load two half rows of A and two half columns of B instead. Both sides load 8 floats into shared memory. We draw a line between two cells if they need to be multiplied during the matmul.</p>
+<div class="imageblock text-center" id="tiling-reuse">
+    <div class="content">
+        <svg viewBox="0 0 550 188" width="550" height="188" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(79.0,10)">
+<rect x="0" y="84" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="21" y="84" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="84" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="63" y="84" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="105" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="21" y="105" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="105" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="63" y="105" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="21" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="63" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="21" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="63" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="84" y="0" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="105" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="126" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="84" y="21" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="105" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="126" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="84" y="42" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="105" y="42" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="126" y="42" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="42" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="84" y="63" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="105" y="63" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="126" y="63" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="63" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="10.5" y1="94.5" x2="94.5" y2="10.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="31.5" y1="94.5" x2="94.5" y2="31.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="52.5" y1="94.5" x2="94.5" y2="52.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="73.5" y1="94.5" x2="94.5" y2="73.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<circle cx="10.5" cy="94.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="31.5" cy="94.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="52.5" cy="94.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="73.5" cy="94.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="94.5" cy="10.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="94.5" cy="31.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="94.5" cy="52.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="94.5" cy="73.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<text x="126.0" y="115.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">8 loads</text>
+<text x="126.0" y="137.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">4 muls</text>
+<rect x="224" y="84" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="245" y="84" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="266" y="84" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="287" y="84" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="224" y="105" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="245" y="105" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="266" y="105" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="287" y="105" width="21" height="21" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="224" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="245" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="266" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="287" y="126" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="224" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="245" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="266" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="287" y="147" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="308" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="329" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="350" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="371" y="0" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="308" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="329" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="350" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="371" y="21" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="308" y="42" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="329" y="42" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="350" y="42" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="371" y="42" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="308" y="63" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="329" y="63" width="21" height="21" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="350" y="63" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="371" y="63" width="21" height="21" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="276.5" y1="94.5" x2="318.5" y2="52.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="276.5" y1="94.5" x2="339.5" y2="52.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="276.5" y1="115.5" x2="318.5" y2="52.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="276.5" y1="115.5" x2="339.5" y2="52.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="297.5" y1="94.5" x2="318.5" y2="73.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="297.5" y1="94.5" x2="339.5" y2="73.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="297.5" y1="115.5" x2="318.5" y2="73.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<line x1="297.5" y1="115.5" x2="339.5" y2="73.5" stroke="var(--text-main, black)" stroke-width="1.3" />
+<circle cx="276.5" cy="94.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="297.5" cy="94.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="276.5" cy="115.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="297.5" cy="115.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="318.5" cy="52.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="339.5" cy="52.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="318.5" cy="73.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<circle cx="339.5" cy="73.5" r="2.9400000000000004"  fill="var(--text-main, black)" stroke="None" stroke-width="2" />
+<text x="350.0" y="115.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">8 loads</text>
+<text x="350.0" y="137.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">8 muls</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 29. Full versus partial rows and columns.</div>
+</div>
+
+<p>Counting the lines, the left side only gives 4 multiplications, while the right side gives 8 multiplications for the same 8 floats loaded. With the same amount of data loaded and more computation to do, trading full rows and columns for partial ones clearly gives us more room to improve arithmetic intensity.</p>
+<p>Continuing in that direction, let's push this idea to the extreme: load just one element from each row of A (a single column of A) and one element from each column of B (a single row of B), so we can load the maximum number of partial rows and columns at once, as shown in the following figure.</p>
+<div class="imageblock text-center" id="tiling-memory">
+    <div class="content">
+        <svg viewBox="0 0 550 261" width="550" height="261" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(72.04999999999998,-14.0)">
+<text x="42.0" y="28" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">t=1</text>
+<text x="128.0" y="28" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">t=2</text>
+<text x="214.0" y="28" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">t=3</text>
+<text x="300.0" y="28" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">t=4</text>
+<text x="0" y="70.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">A</text>
+<text x="0" y="156.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">B</text>
+<text x="0" y="242.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">C</text>
+<rect x="14" y="42" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="56" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="70" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="84" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42.0" y="113.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">@</text>
+<rect x="14" y="128" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="128" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="128" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="128" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="39.5" y1="194.0" x2="39.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="44.5" y1="194.0" x2="44.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="14" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="14" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="28" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="42" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="56" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="85.0" y="242.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">+</text>
+<rect x="100" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="42" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="56" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="70" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="84" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="128.0" y="113.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">@</text>
+<rect x="100" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="142" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="142" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="142" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="142" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="125.5" y1="194.0" x2="125.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="130.5" y1="194.0" x2="130.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="100" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="100" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="114" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="142" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="171.0" y="242.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">+</text>
+<rect x="186" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="42" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="56" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="70" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="84" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="214.0" y="113.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">@</text>
+<rect x="186" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="156" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="156" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="156" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="156" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="170" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="211.5" y1="194.0" x2="211.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="216.5" y1="194.0" x2="216.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="186" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="186" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="200" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="214" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="228" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="257.0" y="242.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">+</text>
+<rect x="272" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="42" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="42" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="56" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="56" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="70" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="70" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="84" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="84" width="14" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="300.0" y="113.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">@</text>
+<rect x="272" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="128" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="142" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="156" width="14" height="14" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="170" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="170" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="170" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="170" width="14" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="297.5" y1="194.0" x2="297.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="302.5" y1="194.0" x2="302.5" y2="204.0" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="272" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="214" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="228" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="242" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="286" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="300" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="314" y="256" width="14" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="343.0" y="242.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">=</text>
+<rect x="358" y="214" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="372" y="214" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="386" y="214" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="400" y="214" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="358" y="228" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="372" y="228" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="386" y="228" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="400" y="228" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="358" y="242" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="372" y="242" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="386" y="242" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="400" y="242" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="358" y="256" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="372" y="256" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="386" y="256" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="400" y="256" width="14" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 30. Inner-dimension tiling.</div>
+</div>
+
+<p>Using our 4 by 4 example <code>C = AB</code>, we slice A into 4 columns (each 4 by 1) and B into 4 rows (each 1 by 4). At each time step <code>t=1</code> through <code>t=4</code>, we load one column of A and the matching row of B, and do a matmul between them (a 4 by 1 matrix and a 1 by 4 matrix) to get a 4 by 4 matrix (green). Accumulating the four green matrices element-wise in shared memory gives the final C (purple).</p>
+<p>I know this looks very different from the naive matmul we implemented in <a href="../../matrix-multiplication/matmul-a-naive-implementation/#matmul-naive-implementation">Matmul (a naive implementation)</a>, so let's check together if they are equivalent. In <a href="../../matrix-multiplication/matmul-a-naive-implementation/#code-naive-matmul">Code 3</a>, the inner-dimension loop sits inside the <code>i</code> and <code>j</code> loops. All we are doing here is moving that loop (using <code>t</code> for the time step) to the outside, as shown below.</p>
+<div class="listingblock" id="code-outer-k-matmul">
+    <div class="title">Code 19. Reordering the matmul loops.</div>
+    <div class="codehilite"><pre><span></span><code><span class="c1"># Naive matmul</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
+    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+            <span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">t</span><span class="p">]</span> <span class="o">*</span> <span class="n">b</span><span class="p">[</span><span class="n">t</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+
+<span class="c1"># Moving the t loop to the outside</span>
+<span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">):</span>
+    <span class="c1"># The i, j nested loop iterates through all elements in c,</span>
+    <span class="c1"># while t stays fixed (same column of a and same row of b).</span>
+    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">m</span><span class="p">):</span>
+        <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">):</span>
+            <span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span> <span class="o">+=</span> <span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">t</span><span class="p">]</span> <span class="o">*</span> <span class="n">b</span><span class="p">[</span><span class="n">t</span><span class="p">,</span> <span class="n">j</span><span class="p">]</span>
+</code></pre></div>
+</div>
+
+<p>Reordering the loops performs the exact same additions for every element of <code>c</code>, so the result is the same. For each time step <code>t</code>, the two inner loops only read column <code>t</code> of <code>a</code> and row <code>t</code> of <code>b</code>, multiplying them to form one green matrix and adding it into <code>c</code>.</p>
+<p>Now let's check the arithmetic intensity of our 4 by 4 example above. Because we do not need to unload C between time steps, we keep accumulating into the same 16-float C in shared memory and only write it back to global memory once we finish. At each step, shared memory holds 4 floats of A, 4 floats of B, and 16 floats for C, totaling 24 floats, right within the limit set in <a href="../../optimizing-matmul/naive-tiling/#naive-tiling">Naive tiling</a>.</p>
+<p>Across all four steps, we load 4 × 8 = 32 floats for A and B and write 16 floats for C back to global memory, for 48 floats (192 bytes) transferred in total. Computing all 16 elements of C takes 16 × 4 × 2 = 128 FLOPs, giving an arithmetic intensity of 128 / 192 ≈ 0.67 FLOPs/byte, up from 0.33 in <a href="../../optimizing-matmul/naive-tiling/#naive-tiling">Naive tiling</a> and 0.40 in <a href="../../optimizing-matmul/output-tiling/#optimized-tiling">Output tiling</a>.</p>
+<p>With this way of tiling, we no longer have to worry about large matrices where even a single row of A (or the entire matrix C) cannot fit in shared memory. We can simply load a smaller slice of each column of A (such as half a column) and a smaller slice of each row of B (such as half a row) at each step, and accumulate into a smaller tile of C, as shown in the following figure.</p>
+<div class="imageblock text-center" id="tiling-combined">
+    <div class="content">
+        <svg viewBox="0 0 550 121" width="550" height="121" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(128.0,5.0)">
+<text x="38.0" y="14" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">A</text>
+<rect x="0" y="30" width="19" height="19" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="49" width="19" height="19" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="92.5" y="68.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">@</text>
+<text x="147.0" y="14" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">B</text>
+<rect x="109" y="30" width="19" height="19" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="30" width="19" height="19" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="109" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="109" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="109" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="201.5" y="68.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">=</text>
+<text x="256.0" y="14" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">C</text>
+<rect x="218" y="30" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="30" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="218" y="49" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="49" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="218" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="218" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 31. Combining output and inner-dimension tiling.</div>
+</div>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>

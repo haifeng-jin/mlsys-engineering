@@ -1,0 +1,22 @@
+<svg viewBox="0 0 550 48" width="550" height="48" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(3.0,-1)">
+<rect x="10" y="6" width="104" height="38" rx="19" ry="19" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="62" y="25" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Python code</text>
+<line x1="114.00" y1="25.00" x2="128.00" y2="25.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="136.00,25.00 128.00,28.00 128.00,22.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="136" y="6" width="74" height="38" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="173" y="25" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Parse</text>
+<line x1="210.00" y1="25.00" x2="224.00" y2="25.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="232.00,25.00 224.00,28.00 224.00,22.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="232" y="6" width="82" height="38" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="273" y="25" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Optimize</text>
+<line x1="314.00" y1="25.00" x2="328.00" y2="25.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="336.00,25.00 328.00,28.00 328.00,22.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="336" y="6" width="80" height="38" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="376" y="25" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Codegen</text>
+<line x1="416.00" y1="25.00" x2="430.00" y2="25.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="438.00,25.00 430.00,28.00 430.00,22.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="438" y="6" width="96" height="38" rx="19" ry="19" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="486" y="25" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU binary</text>
+</g>
+</svg>
