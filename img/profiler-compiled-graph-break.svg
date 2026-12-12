@@ -1,0 +1,36 @@
+<svg viewBox="0 0 550 158" width="550" height="158" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(3.84999999999998,10)">
+<text x="66" y="15.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">CPU</text>
+<rect x="78" y="0" width="103" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="129.5" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g1</text>
+<rect x="272" y="0" width="74" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="309.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g2</text>
+<rect x="346" y="0" width="22" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="357.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g1</text>
+<rect x="459" y="0" width="22" height="28" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="470.0" y="15.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">g2</text>
+<text x="66" y="43.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">compile</text>
+<rect x="78" y="28" width="81" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="272" y="28" width="51" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="66" y="71.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">launch</text>
+<rect x="159" y="56" width="22" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="323" y="56" width="23" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="346" y="56" width="22" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="459" y="56" width="22" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="66" y="99.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU</text>
+<rect x="181" y="84" width="69" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="215.5" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">addmm</text>
+<rect x="250" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="261.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="346" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="357.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<rect x="368" y="84" width="69" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402.5" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">addmm</text>
+<rect x="437" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="448.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">sum</text>
+<rect x="481" y="84" width="22" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492.0" y="99.0" font-size="10" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">mul</text>
+<line x1="78.00" y1="128.00" x2="513.00" y2="128.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="523.00,128.00 513.00,131.00 513.00,125.00" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>

@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Performance analysis — MLSys Engineering</title>
+    <meta name="description" content="Now let&#39;s analyze the performance of Hierarchical All-Reduce, introduced in Section 14.5. It solves both problems from the flat ring. First, each node reduces…">
+    <link rel="canonical" href="https://mlsys.engineering/optimizing-all-reduce/performance-analysis/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Performance analysis — MLSys Engineering">
+    <meta property="og:description" content="Now let&#39;s analyze the performance of Hierarchical All-Reduce, introduced in Section 14.5. It solves both problems from the flat ring. First, each node reduces…">
+    <meta property="og:url" content="https://mlsys.engineering/optimizing-all-reduce/performance-analysis/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Performance analysis — MLSys Engineering">
+    <meta name="twitter:description" content="Now let&#39;s analyze the performance of Hierarchical All-Reduce, introduced in Section 14.5. It solves both problems from the flat ring. First, each node reduces…">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../preface/">Preface</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/inner-dimension-tiling/">Inner-dimension tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/eager-vs-compiled/">Eager vs. compiled</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../distributed-basics/">13. Distributed basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../distributed-basics/nodes-and-clusters/">Nodes and clusters</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/interconnect-hierarchy/">Interconnect hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/collectives/">Collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/data-movement-collectives/">Data movement collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/reduction-collectives/">Reduction collectives</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../../optimizing-all-reduce/">14. Optimizing All-Reduce</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/naive-all-reduce/">Naive All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/balancing-all-reduce/">Balancing All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/communication-analysis/">Communication analysis</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/ring-all-reduce/">Ring All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/performance-analysis/"><span
+                            class="toc-current">Performance analysis</span></a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="section-title" id="performance-analysis">
+  <h2>14.6. Performance analysis</h2>
+</div>
+
+<p>Now let's analyze the performance of Hierarchical All-Reduce, introduced in <a href="../../optimizing-all-reduce/hierarchical-all-reduce/#hierarchical-all-reduce" title="Hierarchical All-Reduce">Section 14.5</a>. It solves both problems from the flat ring. First, each node reduces its local GPUs' tensors over fast NVLink before sending anything across nodes. In a 2-GPU node, two numbers are summed into one, turning two tensors into a single combined tensor split across the two GPUs (1/2 each). In an 8-GPU node, eight numbers are summed into one, so each GPU only needs to send 1/8 of the tensor across InfiniBand. Second, instead of leaving half of the InfiniBand links idle as in the flat ring, every GPU transfers its slice across its own InfiniBand link in parallel at the same time (and since each GPU only receives from one GPU, these parallel transfers cause no collisions).</p>
+<p>Comparing the InfiniBand traffic on our 3.6 GB tensor (S = 3.6 GB) makes the difference clear. In the flat 4-GPU ring in <a href="../../optimizing-all-reduce/hierarchical-all-reduce/#profiler-flat-ring">Figure 90</a>, each active InfiniBand link transfers 0.9 GB on every one of the 6 steps, for 5.4 GB (1.5 × S) in total while the other links sit idle. In Hierarchical All-Reduce, every InfiniBand link transfers only 1.8 GB (S / 2) in total (0.9 GB in Step 2 and 0.9 GB in Step 3), which is 3 times less traffic per link. On real nodes with 8 GPUs each, the gap grows even wider: across two 8-GPU nodes, a flat ring sends 6.75 GB (1.875 × S) across a single InfiniBand link in each direction, while Hierarchical All-Reduce sends only 0.45 GB (S / 8) per link, 15 times less.</p>
+<p>Let's see how this plays out in a profiler trace on the same 3.6 GB tensor across two 2-GPU nodes, zoomed into the 0 to 45 ms window.</p>
+<div class="imageblock text-center" id="profiler-hierarchical-all-reduce">
+    <div class="content">
+        <svg viewBox="0 0 550 348" width="550" height="348" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(18.0,10.0)">
+<rect x="56" y="1" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="78" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Reduce-Scatter</text>
+<rect x="224" y="1" width="16" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="246" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Reduce</text>
+<rect x="358" y="1" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="380" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Gather</text>
+<text x="0" y="49.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0 NVLink</text>
+<rect x="128" y="34" width="32" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="448" y="34" width="32" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="77.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0 IB</text>
+<rect x="160" y="62" width="288" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="304.0" y="77.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">2→0</text>
+<text x="0" y="105.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1 NVLink</text>
+<rect x="128" y="90" width="32" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="448" y="90" width="32" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="133.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1 IB</text>
+<rect x="160" y="118" width="288" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="304.0" y="133.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">3→1</text>
+<text x="0" y="189.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 2 NVLink</text>
+<rect x="128" y="174" width="32" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="448" y="174" width="32" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="217.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 2 IB</text>
+<rect x="160" y="202" width="288" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="304.0" y="217.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0→2</text>
+<text x="0" y="245.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 3 NVLink</text>
+<rect x="128" y="230" width="32" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="448" y="230" width="32" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="273.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 3 IB</text>
+<rect x="160" y="258" width="288" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="304.0" y="273.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">1→3</text>
+<line x1="128.00" y1="302.00" x2="494.00" y2="302.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="504.00,302.00 494.00,305.00 494.00,299.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="128" y1="297" x2="128" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="128" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">0ms</text>
+<line x1="208" y1="297" x2="208" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="208" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">10ms</text>
+<line x1="288" y1="297" x2="288" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="288" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">20ms</text>
+<line x1="368" y1="297" x2="368" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="368" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">30ms</text>
+<line x1="448" y1="297" x2="448" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="448" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">40ms</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 92. Hierarchical All-Reduce timeline.</div>
+</div>
+
+<p>Now every GPU's InfiniBand link works in parallel, and the entire operation finishes in 44 ms, more than twice as fast as the flat ring's 108 ms in <a href="../../optimizing-all-reduce/hierarchical-all-reduce/#profiler-flat-ring">Figure 90</a>. Because both NVLink and InfiniBand are full-duplex, each pair sends and receives 1.8 GB at the same time. That puts intra-node Reduce-Scatter at 4 ms (1.8 GB / 450 GB/s), inter-node All-Reduce at 36 ms (1.8 GB / 50 GB/s), and intra-node All-Gather at 4 ms.</p>
+<p>Look at how lopsided those bars are: even though we increased the total intra-node work on NVLink (moving 7.2 GB inside each node instead of 5.4 GB in the flat ring), intra-node Reduce-Scatter and All-Gather together still take only 8 ms, while inter-node All-Reduce takes 36 ms. The inter-node operation is still the obvious bottleneck, confirming that we made the right trade-off by doing more fast intra-node work to cut down slow InfiniBand traffic.</p>
+<p>We can push this even further. Notice the idle gaps in the trace above: NVLink and InfiniBand take turns instead of running at the same time. Every GPU's InfiniBand row sits empty during intra-node Reduce-Scatter and All-Gather, and its NVLink row sits empty during inter-node All-Reduce. Because every GPU has separate physical ports for NVLink and InfiniBand, it can use both at once.</p>
+<p>To overlap them, we can split the 3.6 GB tensor into smaller chunks, using the pipelining idea introduced in <a href="../../performance-basics/pipelining/#pipelining" title="Pipelining">Section 6.2</a>. We do not want to wait for intra-node Reduce-Scatter to finish the entire tensor before starting the long inter-node All-Reduce. By finishing intra-node Reduce-Scatter on one small chunk first, we can send that chunk out over InfiniBand early while NVLink prepares the next chunk. As a by-product, we also avoid running intra-node All-Gather as one big block after all inter-node work is done, which would add its full cost to the end of the total runtime. Instead, each chunk runs intra-node All-Gather over NVLink as soon as it finishes inter-node All-Reduce, overlapping with the next chunk on InfiniBand.</p>
+<p>The following profiler trace shows the same four GPUs running Hierarchical All-Reduce split into 4 chunks (900 MB each) on the same time scale.</p>
+<div class="imageblock text-center" id="profiler-pipelined-all-reduce">
+    <div class="content">
+        <svg viewBox="0 0 550 348" width="550" height="348" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(18.0,10.0)">
+<rect x="56" y="1" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="78" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Reduce-Scatter</text>
+<rect x="224" y="1" width="16" height="14" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="246" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Reduce</text>
+<rect x="358" y="1" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="380" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Gather</text>
+<text x="0" y="49.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0 NVLink</text>
+<rect x="128" y="34" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="136" y="34" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="208" y="34" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="216" y="34" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="280" y="34" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="288" y="34" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="352" y="34" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="424" y="34" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="77.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0 IB</text>
+<rect x="136" y="62" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="172.0" y="77.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 1</text>
+<rect x="208" y="62" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="244.0" y="77.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 2</text>
+<rect x="280" y="62" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="316.0" y="77.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 3</text>
+<rect x="352" y="62" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="388.0" y="77.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 4</text>
+<text x="0" y="105.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1 NVLink</text>
+<rect x="128" y="90" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="136" y="90" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="208" y="90" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="216" y="90" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="280" y="90" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="288" y="90" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="352" y="90" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="424" y="90" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="133.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1 IB</text>
+<rect x="136" y="118" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="172.0" y="133.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 1</text>
+<rect x="208" y="118" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="244.0" y="133.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 2</text>
+<rect x="280" y="118" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="316.0" y="133.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 3</text>
+<rect x="352" y="118" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="388.0" y="133.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 4</text>
+<text x="0" y="189.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 2 NVLink</text>
+<rect x="128" y="174" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="136" y="174" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="208" y="174" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="216" y="174" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="280" y="174" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="288" y="174" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="352" y="174" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="424" y="174" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="217.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 2 IB</text>
+<rect x="136" y="202" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="172.0" y="217.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 1</text>
+<rect x="208" y="202" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="244.0" y="217.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 2</text>
+<rect x="280" y="202" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="316.0" y="217.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 3</text>
+<rect x="352" y="202" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="388.0" y="217.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 4</text>
+<text x="0" y="245.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 3 NVLink</text>
+<rect x="128" y="230" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="136" y="230" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="208" y="230" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="216" y="230" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="280" y="230" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="288" y="230" width="8" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="352" y="230" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="424" y="230" width="8" height="28" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="0" y="273.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 3 IB</text>
+<rect x="136" y="258" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="172.0" y="273.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 1</text>
+<rect x="208" y="258" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="244.0" y="273.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 2</text>
+<rect x="280" y="258" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="316.0" y="273.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 3</text>
+<rect x="352" y="258" width="72" height="28" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="388.0" y="273.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">chunk 4</text>
+<line x1="128.00" y1="302.00" x2="494.00" y2="302.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="504.00,302.00 494.00,305.00 494.00,299.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="128" y1="297" x2="128" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="128" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">0ms</text>
+<line x1="208" y1="297" x2="208" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="208" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">10ms</text>
+<line x1="288" y1="297" x2="288" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="288" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">20ms</text>
+<line x1="368" y1="297" x2="368" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="368" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">30ms</text>
+<line x1="448" y1="297" x2="448" y2="307" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="448" y="320" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">40ms</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 93. Pipelined Hierarchical All-Reduce across 4 chunks.</div>
+</div>
+
+<p>By chopping intra-node Reduce-Scatter and All-Gather into smaller chunks and hiding most of them behind the InfiniBand transfers, we reduce both the upfront wait and the final All-Gather from 4 ms to 1 ms, saving 3 ms at the beginning and 3 ms at the end. Total time drops from 44 ms to 38 ms, close to the 36 ms lower bound set by InfiniBand itself.</p>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../../to-be-continued/">To be continued ...</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>

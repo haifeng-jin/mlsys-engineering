@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Communication analysis — MLSys Engineering</title>
+    <meta name="description" content="Let&#39;s verify how much faster the balanced approach is by calculating how much data the busiest GPU has to transfer, comparing Naive All-Reduce with the…">
+    <link rel="canonical" href="https://mlsys.engineering/optimizing-all-reduce/communication-analysis/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Communication analysis — MLSys Engineering">
+    <meta property="og:description" content="Let&#39;s verify how much faster the balanced approach is by calculating how much data the busiest GPU has to transfer, comparing Naive All-Reduce with the…">
+    <meta property="og:url" content="https://mlsys.engineering/optimizing-all-reduce/communication-analysis/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Communication analysis — MLSys Engineering">
+    <meta name="twitter:description" content="Let&#39;s verify how much faster the balanced approach is by calculating how much data the busiest GPU has to transfer, comparing Naive All-Reduce with the…">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../preface/">Preface</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/inner-dimension-tiling/">Inner-dimension tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/eager-vs-compiled/">Eager vs. compiled</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../distributed-basics/">13. Distributed basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../distributed-basics/nodes-and-clusters/">Nodes and clusters</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/interconnect-hierarchy/">Interconnect hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/collectives/">Collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/data-movement-collectives/">Data movement collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/reduction-collectives/">Reduction collectives</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../../optimizing-all-reduce/">14. Optimizing All-Reduce</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/naive-all-reduce/">Naive All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/balancing-all-reduce/">Balancing All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/communication-analysis/"><span
+                            class="toc-current">Communication analysis</span></a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/ring-all-reduce/">Ring All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/performance-analysis/">Performance analysis</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="section-title" id="communication-analysis">
+  <h2>14.3. Communication analysis</h2>
+</div>
+
+<p>Let's verify how much faster the balanced approach is by calculating how much data the busiest GPU has to transfer, comparing Naive All-Reduce with the all-to-all approach introduced in <a href="../../optimizing-all-reduce/balancing-all-reduce/#balancing-all-reduce" title="Balancing All-Reduce">Section 14.2</a>. Suppose we have N GPUs, and each GPU holds a tensor of size S that we want to sum up.</p>
+<p>In Naive All-Reduce, the other N - 1 GPUs each send their full tensor of size S to GPU 0 during Reduce, so GPU 0 receives (N - 1) × S. During Broadcast, GPU 0 sends the summed tensor of size S back to each of those N - 1 GPUs, sending another (N - 1) × S. Together, that moves 2 × (N - 1) × S in total across the node, and all of it must pass through GPU 0's single link, growing linearly with N.</p>
+<p>With Reduce-Scatter followed by All-Gather, each GPU splits its tensor of size S into N equal slices of size S / N. During Reduce-Scatter, each GPU keeps one slice for itself and sends the remaining N - 1 slices to the other GPUs, sending (N - 1) × (S / N). During All-Gather, each GPU sends its single reduced slice of size S / N to all N - 1 other GPUs, sending another (N - 1) × (S / N). Adding both steps together, each GPU sends 2 × (N - 1) × (S / N), or 2 × ((N - 1) / N) × S.</p>
+<p>Even though the total data transferred across the node is the same as in Naive All-Reduce, it is now divided evenly across all N GPUs. As N grows, (N - 1) / N approaches 1, so each GPU sends just under 2 × S no matter how many GPUs we add.</p>
+<p>You might wonder why we only counted what each GPU sends here, when it also receives the exact same amount of data, whereas in Naive All-Reduce we added GPU 0's receive and send together. The reason is that NVLink is full-duplex. In Reduce-Scatter and All-Gather, every GPU sends and receives at the same time on separate channels, so only one direction counts toward the transfer time. In Naive All-Reduce, Reduce and Broadcast happen one after the other, so GPU 0 uses only its receive channel during Reduce and only its send channel during Broadcast.</p>
+<p>In practice, however, the all-to-all approach still fails to reach that full N times aggregate bandwidth. The reason is that whenever multiple senders transmit to the same receiver at the same time, their data arrives at that receiver's single link all at once. Those competing streams collide and create a traffic jam at the receiver, forcing transfers to pause and wait their turn. In both Reduce-Scatter and All-Gather, the all-to-all approach requires every GPU to receive from all N - 1 other GPUs at the same time. Because of this traffic jam, the actual transfer speed we get, known as the <strong>effective bandwidth</strong>, can drop below the hardware's peak bandwidth, and the effect grows as more GPUs join.</p>
+<p>To prevent these collisions, each GPU should receive from only one sender at a time. Since we also do not want one GPU to send to multiple receivers and become the bottleneck, each GPU should send to only one receiver as well. We can satisfy both conditions by arranging the GPUs in a logical loop, as shown below.</p>
+<div class="imageblock text-center" id="gpu-ring">
+    <div class="content">
+        <svg viewBox="0 0 550 100" width="550" height="100" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(188.0,5)">
+<rect x="0" y="0" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="16" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="102" y="0" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="138" y="16" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="102" y="60" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="138" y="76" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="0" y="60" width="72" height="30" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="76" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<line x1="72.00" y1="15.00" x2="92.00" y2="15.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="102.00,15.00 92.00,18.00 92.00,12.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="138.00" y1="30.00" x2="138.00" y2="50.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="138.00,60.00 135.00,50.00 141.00,50.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="102.00" y1="75.00" x2="82.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="72.00,75.00 82.00,72.00 82.00,78.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="36.00" y1="60.00" x2="36.00" y2="40.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="36.00,30.00 39.00,40.00 33.00,40.00" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 85. Four GPUs arranged in a logical loop.</div>
+</div>
+
+<p>In this loop, GPU 0 sends only to GPU 1, GPU 1 sends only to GPU 2, GPU 2 sends only to GPU 3, and GPU 3 sends back to GPU 0. Every receiver now has just one sender, and each sender dedicates its full link to one clean stream running near peak bandwidth. Now, we just need a way to implement both Reduce-Scatter and All-Gather under this constraint, sending data only along the loop.</p>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../../optimizing-all-reduce/balancing-all-reduce/">Balancing All-Reduce</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../../optimizing-all-reduce/ring-all-reduce/">Ring All-Reduce</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>

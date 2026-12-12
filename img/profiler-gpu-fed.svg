@@ -1,0 +1,30 @@
+<svg viewBox="0 0 550 118" width="550" height="118" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(1.149999999999995,10)">
+<text x="52" y="15.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">CPU</text>
+<rect x="64" y="0" width="50" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="89.0" y="15.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">op1</text>
+<rect x="114" y="0" width="50" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="139.0" y="15.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">op2</text>
+<rect x="164" y="0" width="50" height="28" fill="var(--diagram-hue-1, #56b6c2)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="189.0" y="15.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">op3</text>
+<text x="52" y="43.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU</text>
+<rect x="114" y="28" width="90" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="159.0" y="43.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">op1</text>
+<rect x="204" y="28" width="90" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="249.0" y="43.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">op2</text>
+<rect x="294" y="28" width="90" height="28" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="339.0" y="43.0" font-size="12" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">op3</text>
+<line x1="64.00" y1="72.00" x2="500.00" y2="72.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="510.00,72.00 500.00,75.00 500.00,69.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="64" y1="67" x2="64" y2="77" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="64" y="90" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">0µs</text>
+<line x1="164" y1="67" x2="164" y2="77" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="164" y="90" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">50µs</text>
+<line x1="264" y1="67" x2="264" y2="77" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="264" y="90" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">100µs</text>
+<line x1="364" y1="67" x2="364" y2="77" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="364" y="90" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">150µs</text>
+<line x1="464" y1="67" x2="464" y2="77" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="464" y="90" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">200µs</text>
+</g>
+</svg>

@@ -1,0 +1,984 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Ring All-Reduce — MLSys Engineering</title>
+    <meta name="description" content="Let&#39;s see how to implement Reduce-Scatter and All-Gather on the logical loop introduced in Section 14.3. We will start with Reduce-Scatter by tracing just the…">
+    <link rel="canonical" href="https://mlsys.engineering/optimizing-all-reduce/ring-all-reduce/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Ring All-Reduce — MLSys Engineering">
+    <meta property="og:description" content="Let&#39;s see how to implement Reduce-Scatter and All-Gather on the logical loop introduced in Section 14.3. We will start with Reduce-Scatter by tracing just the…">
+    <meta property="og:url" content="https://mlsys.engineering/optimizing-all-reduce/ring-all-reduce/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Ring All-Reduce — MLSys Engineering">
+    <meta name="twitter:description" content="Let&#39;s see how to implement Reduce-Scatter and All-Gather on the logical loop introduced in Section 14.3. We will start with Reduce-Scatter by tracing just the…">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../preface/">Preface</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/inner-dimension-tiling/">Inner-dimension tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/eager-vs-compiled/">Eager vs. compiled</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../distributed-basics/">13. Distributed basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../distributed-basics/nodes-and-clusters/">Nodes and clusters</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/interconnect-hierarchy/">Interconnect hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/collectives/">Collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/data-movement-collectives/">Data movement collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/reduction-collectives/">Reduction collectives</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../../optimizing-all-reduce/">14. Optimizing All-Reduce</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/naive-all-reduce/">Naive All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/balancing-all-reduce/">Balancing All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/communication-analysis/">Communication analysis</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/ring-all-reduce/"><span
+                            class="toc-current">Ring All-Reduce</span></a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/performance-analysis/">Performance analysis</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="section-title" id="ring-all-reduce">
+  <h2>14.4. Ring All-Reduce</h2>
+</div>
+
+<p>Let's see how to implement Reduce-Scatter and All-Gather on the logical loop introduced in <a href="../../optimizing-all-reduce/communication-analysis/#communication-analysis" title="Communication analysis">Section 14.3</a>. We will start with Reduce-Scatter by tracing just the first element of each GPU's tensor, as shown below.</p>
+<div class="imageblock text-center" id="ring-reduce-one-slice">
+    <div class="content">
+        <svg viewBox="0 0 550 394" width="550" height="394" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(35.0,5)">
+<line x1="240" y1="0" x2="240" y2="384" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<line x1="0" y1="192" x2="480" y2="192" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<text x="102" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Start</text>
+<rect x="0" y="32" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<text x="42" y="68" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="120" y="32" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<text x="162" y="68" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="120" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<text x="162" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="0" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="42" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<text x="378" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 1</text>
+<rect x="276" y="32" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="396" y="32" width="84" height="50" rx="5" ry="5" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<text x="438" y="68" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0+4=4</text>
+<rect x="396" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<text x="438" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="276" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="318" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<line x1="360.00" y1="57.00" x2="386.00" y2="57.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="396.00,57.00 386.00,60.00 386.00,54.00" fill="var(--text-main, black)" stroke="none" />
+<text x="378" y="46" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<text x="102" y="375" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 2</text>
+<rect x="0" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="120" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="120" y="302" width="84" height="50" rx="5" ry="5" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<text x="162" y="338" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4+8=12</text>
+<rect x="0" y="302" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="42" y="338" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<line x1="162.00" y1="266.00" x2="162.00" y2="292.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="162.00,302.00 159.00,292.00 165.00,292.00" fill="var(--text-main, black)" stroke="none" />
+<text x="171" y="284" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">4</text>
+<text x="378" y="375" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 3</text>
+<rect x="276" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="396" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="396" y="302" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="276" y="302" width="84" height="50" rx="5" ry="5" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="318" y="338" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12+12=24</text>
+<line x1="396.00" y1="327.00" x2="370.00" y2="327.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="360.00,327.00 370.00,324.00 370.00,330.00" fill="var(--text-main, black)" stroke="none" />
+<text x="378" y="341" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 86. Reducing one slice around a 4-GPU ring.</div>
+</div>
+
+<p>We start with <code>0</code> on GPU 0, <code>4</code> on GPU 1, <code>8</code> on GPU 2, and <code>12</code> on GPU 3. In step 1, GPU 0 sends <code>0</code> to GPU 1, which adds it to its own <code>4</code> to get <code>4</code>. In step 2, GPU 1 forwards that <code>4</code> to GPU 2, which adds its own <code>8</code> to get <code>12</code>. In step 3, GPU 2 forwards <code>12</code> to GPU 3, which adds its own <code>12</code> to get the complete sum <code>24</code>.</p>
+<p>Notice the inefficiency in the figure above: on every step, only one link in the loop is active while the other three sit idle. Because all four elements are reduced independently, we can run all four slices around the loop at the same time, each starting from a different GPU. This keeps every link in the loop busy on every step, making full use of the available bandwidth, as shown below.</p>
+<div class="imageblock text-center" id="ring-reduce-scatter">
+    <div class="content">
+        <svg viewBox="0 0 550 311" width="550" height="311" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(23.0,5)">
+<line x1="252" y1="0" x2="252" y2="301" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<line x1="0" y1="155" x2="504" y2="155" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<text x="117" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Start</text>
+<text x="48" y="32" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="0" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="12" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="24" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="48" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="60" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="72" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="84" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">3</text>
+<text x="186" y="32" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="138" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="150" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="162" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="174" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="186" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="198" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="210" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="222" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">7</text>
+<text x="186" y="94" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="138" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="150" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="162" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="174" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">9</text>
+<rect x="186" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="198" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">10</text>
+<rect x="210" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="222" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">11</text>
+<text x="48" y="94" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<rect x="0" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="12" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="24" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">13</text>
+<rect x="48" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="60" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">14</text>
+<rect x="72" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="84" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">15</text>
+<text x="387" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 1</text>
+<rect x="270" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="294" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="318" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="330" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="342" y="45" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="354" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">18</text>
+<rect x="432" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="408" y="45" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="420" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="456" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="468" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="480" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="456" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="408" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="420" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="432" y="107" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="444" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">14</text>
+<rect x="480" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">11</text>
+<rect x="342" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="270" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="282" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="294" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">13</text>
+<rect x="318" y="107" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="330" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<line x1="366.00" y1="57.00" x2="400.00" y2="57.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="408.00,57.00 400.00,59.50 400.00,54.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="44" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<line x1="456.00" y1="69.00" x2="456.00" y2="99.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="456.00,107.00 453.50,99.00 458.50,99.00" fill="var(--text-main, black)" stroke="none" />
+<text x="464" y="89" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">5</text>
+<line x1="408.00" y1="119.00" x2="374.00" y2="119.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="366.00,119.00 374.00,116.50 374.00,121.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="132" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">10</text>
+<line x1="318.00" y1="107.00" x2="318.00" y2="77.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="318.00,69.00 320.50,77.00 315.50,77.00" fill="var(--text-main, black)" stroke="none" />
+<text x="310" y="89" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="end" dominant-baseline="middle">15</text>
+<text x="117" y="292" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 2</text>
+<rect x="0" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="72" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="24" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="48" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="60" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">26</text>
+<rect x="138" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="162" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="186" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="198" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="210" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="222" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">25</text>
+<rect x="162" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="186" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="138" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="150" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="210" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="222" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">11</text>
+<rect x="48" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="72" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="0" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="12" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="24" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">27</text>
+<line x1="96.00" y1="191.00" x2="130.00" y2="191.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="138.00,191.00 130.00,193.50 130.00,188.50" fill="var(--text-main, black)" stroke="none" />
+<text x="117" y="178" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">18</text>
+<line x1="186.00" y1="203.00" x2="186.00" y2="233.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="186.00,241.00 183.50,233.00 188.50,233.00" fill="var(--text-main, black)" stroke="none" />
+<text x="194" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">4</text>
+<line x1="138.00" y1="253.00" x2="104.00" y2="253.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="96.00,253.00 104.00,250.50 104.00,255.50" fill="var(--text-main, black)" stroke="none" />
+<text x="117" y="266" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">14</text>
+<line x1="48.00" y1="241.00" x2="48.00" y2="211.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="48.00,203.00 50.50,211.00 45.50,211.00" fill="var(--text-main, black)" stroke="none" />
+<text x="40" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="end" dominant-baseline="middle">24</text>
+<text x="387" y="292" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 3</text>
+<rect x="270" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="318" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="342" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="294" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="408" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="432" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="480" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="456" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="468" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="408" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="432" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="456" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="480" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="294" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="318" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="342" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="270" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="282" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<line x1="366.00" y1="191.00" x2="400.00" y2="191.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="408.00,191.00 400.00,193.50 400.00,188.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="178" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">26</text>
+<line x1="456.00" y1="203.00" x2="456.00" y2="233.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="456.00,241.00 453.50,233.00 458.50,233.00" fill="var(--text-main, black)" stroke="none" />
+<text x="464" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">25</text>
+<line x1="408.00" y1="253.00" x2="374.00" y2="253.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="366.00,253.00 374.00,250.50 374.00,255.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="266" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<line x1="318.00" y1="241.00" x2="318.00" y2="211.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="318.00,203.00 320.50,211.00 315.50,211.00" fill="var(--text-main, black)" stroke="none" />
+<text x="310" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="end" dominant-baseline="middle">27</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 87. Ring Reduce-Scatter across 4 GPUs.</div>
+</div>
+
+<p>In step 1, GPU 0 sends element 0 to GPU 1, GPU 1 sends element 1 to GPU 2, GPU 2 sends element 2 to GPU 3, and GPU 3 sends element 3 to GPU 0. On each subsequent step, every GPU forwards the partial sum it just updated to its next neighbor. After 3 steps, each GPU holds one complete reduced element (<code>28</code> on GPU 0, <code>32</code> on GPU 1, <code>36</code> on GPU 2, and <code>24</code> on GPU 3).</p>
+<p>Next comes All-Gather, which uses the exact same loop and 3-step pattern. The only difference is that instead of adding incoming slices, each GPU simply copies the completed slice it receives and forwards it to its next neighbor on the following step, as shown below.</p>
+<div class="imageblock text-center" id="ring-all-gather">
+    <div class="content">
+        <svg viewBox="0 0 550 311" width="550" height="311" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(23.0,5)">
+<line x1="252" y1="0" x2="252" y2="301" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<line x1="0" y1="155" x2="504" y2="155" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<text x="117" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Start</text>
+<text x="48" y="32" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="0" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="48" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="72" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="24" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<text x="186" y="32" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="138" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="162" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="210" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="186" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="198" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<text x="186" y="94" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="138" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="162" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="186" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="210" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="222" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<text x="48" y="94" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<rect x="24" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="48" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="72" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="0" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="12" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<text x="387" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 1</text>
+<rect x="318" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="342" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="270" y="45" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="282" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="294" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="408" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="480" y="45" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="432" y="45" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="444" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="456" y="45" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="468" y="58" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="408" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="432" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="456" y="107" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="468" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="480" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="294" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="318" y="107" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="270" y="107" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="282" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="342" y="107" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="354" y="120" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<line x1="366.00" y1="57.00" x2="400.00" y2="57.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="408.00,57.00 400.00,59.50 400.00,54.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="44" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<line x1="456.00" y1="69.00" x2="456.00" y2="99.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="456.00,107.00 453.50,99.00 458.50,99.00" fill="var(--text-main, black)" stroke="none" />
+<text x="464" y="89" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">32</text>
+<line x1="408.00" y1="119.00" x2="374.00" y2="119.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="366.00,119.00 374.00,116.50 374.00,121.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="132" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<line x1="318.00" y1="107.00" x2="318.00" y2="77.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="318.00,69.00 320.50,77.00 315.50,77.00" fill="var(--text-main, black)" stroke="none" />
+<text x="310" y="89" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="end" dominant-baseline="middle">24</text>
+<text x="117" y="292" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 2</text>
+<rect x="48" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="0" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="12" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="24" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="36" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="72" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="84" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="210" y="179" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="138" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="150" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="162" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="174" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="186" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="198" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="138" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="162" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="174" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="186" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="198" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="210" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="222" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="24" y="241" width="24" height="24" fill="none" stroke="var(--text-light, darkgray)" stroke-width="2" />
+<rect x="0" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="12" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="48" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="60" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="72" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="84" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<line x1="96.00" y1="191.00" x2="130.00" y2="191.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="138.00,191.00 130.00,193.50 130.00,188.50" fill="var(--text-main, black)" stroke="none" />
+<text x="117" y="178" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<line x1="186.00" y1="203.00" x2="186.00" y2="233.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="186.00,241.00 183.50,233.00 188.50,233.00" fill="var(--text-main, black)" stroke="none" />
+<text x="194" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">28</text>
+<line x1="138.00" y1="253.00" x2="104.00" y2="253.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="96.00,253.00 104.00,250.50 104.00,255.50" fill="var(--text-main, black)" stroke="none" />
+<text x="117" y="266" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<line x1="48.00" y1="241.00" x2="48.00" y2="211.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="48.00,203.00 50.50,211.00 45.50,211.00" fill="var(--text-main, black)" stroke="none" />
+<text x="40" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="end" dominant-baseline="middle">36</text>
+<text x="387" y="292" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 3</text>
+<rect x="270" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="282" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="294" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="318" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="330" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="342" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="354" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="408" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="420" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="432" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="444" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="456" y="179" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="468" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="480" y="179" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492" y="192" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="408" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="420" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="432" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="444" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="456" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="468" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="480" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="492" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<rect x="270" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="282" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24</text>
+<rect x="294" y="241" width="24" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<rect x="318" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="330" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32</text>
+<rect x="342" y="241" width="24" height="24" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="354" y="254" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<line x1="366.00" y1="191.00" x2="400.00" y2="191.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="408.00,191.00 400.00,193.50 400.00,188.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="178" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36</text>
+<line x1="456.00" y1="203.00" x2="456.00" y2="233.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="456.00,241.00 453.50,233.00 458.50,233.00" fill="var(--text-main, black)" stroke="none" />
+<text x="464" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">24</text>
+<line x1="408.00" y1="253.00" x2="374.00" y2="253.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="366.00,253.00 374.00,250.50 374.00,255.50" fill="var(--text-main, black)" stroke="none" />
+<text x="387" y="266" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28</text>
+<line x1="318.00" y1="241.00" x2="318.00" y2="211.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="318.00,203.00 320.50,211.00 315.50,211.00" fill="var(--text-main, black)" stroke="none" />
+<text x="310" y="223" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="end" dominant-baseline="middle">32</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 88. Ring All-Gather across 4 GPUs.</div>
+</div>
+
+<p>At the start of All-Gather, each GPU holds one completed sum (<code>28</code> on GPU 0, <code>32</code> on GPU 1, <code>36</code> on GPU 2, and <code>24</code> on GPU 3). In step 1, each GPU sends its completed sum to its next neighbor. On each subsequent step, every GPU forwards the slice it just received. After 3 steps, every GPU holds all four completed sums <code>[24, 28, 32, 36]</code>.</p>
+<p>This two-phase algorithm is called <strong>Ring All-Reduce</strong>. Over N - 1 Reduce-Scatter steps and N - 1 All-Gather steps, each GPU sends 2 × (N - 1) slices of size S / N, which is the exact same amount of traffic (2 × ((N - 1) / N) × S per GPU) as the all-to-all approach introduced in <a href="../../optimizing-all-reduce/balancing-all-reduce/#balancing-all-reduce" title="Balancing All-Reduce">Section 14.2</a>. We did not reduce the amount of data transferred, but by arranging the transfers cleanly around a loop so each GPU sends to only one neighbor and receives from only one neighbor on every step, we avoid traffic jams and let every link run near its peak bandwidth.</p>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../../optimizing-all-reduce/communication-analysis/">Communication analysis</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>

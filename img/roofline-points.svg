@@ -1,0 +1,25 @@
+<svg viewBox="0 0 550 295" width="550" height="295" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(71.5,-55)">
+<polygon points="0,322 159,98 420,98 420,322" fill="var(--diagram-hue-2, #61afef)" stroke="none" stroke-width="0" />
+<line x1="0.00" y1="322.00" x2="410.00" y2="322.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="420.00,322.00 410.00,325.00 410.00,319.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="0.00" y1="322.00" x2="0.00" y2="80.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="0.00,70.00 3.00,80.00 -3.00,80.00" fill="var(--text-main, black)" stroke="none" />
+<text x="210" y="336" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Arithmetic intensity (FLOPs/byte)</text>
+<text x="-14" y="182" transform="rotate(-90 -14 182)" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Performance (FLOPs/s)</text>
+<line x1="0" y1="322" x2="159" y2="98" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="159" y1="98" x2="420" y2="98" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="231.00" y1="256.00" x2="231.00" y2="127.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" stroke-dasharray="4 4" />
+<polygon points="231.00,117.00 234.00,127.00 228.00,127.00" fill="var(--text-main, black)" stroke="none" />
+<text x="246" y="189" transform="rotate(-90 246 189)" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Pipelining</text>
+<circle cx="231" cy="261" r="3"  fill="var(--text-main, black)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="243" y="261" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">A</text>
+<line x1="69.67" y1="239.84" x2="140.49" y2="140.07" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" stroke-dasharray="4 4" />
+<polygon points="146.28,131.92 142.94,141.81 138.05,138.34" fill="var(--text-main, black)" stroke="none" />
+<text x="119.08795642758056" y="196.833906571363" transform="rotate(-54.63205106262087 119.08795642758056 196.833906571363)" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Op fusion</text>
+<circle cx="66.78" cy="243.92000000000002" r="3"  fill="var(--text-main, black)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="78.78" y="248.92000000000002" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">B</text>
+<circle cx="327" cy="113" r="3"  fill="var(--text-main, black)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="339" y="115" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">C</text>
+</g>
+</svg>

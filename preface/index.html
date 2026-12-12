@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Preface — MLSys Engineering</title>
+    <meta name="description" content="In 2025, as the AI arms race intensified, Meta spent billions to recruit a handful of top AI researchers while restructuring its legendary FAIR lab to let go…">
+    <link rel="canonical" href="https://mlsys.engineering/preface/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Preface — MLSys Engineering">
+    <meta property="og:description" content="In 2025, as the AI arms race intensified, Meta spent billions to recruit a handful of top AI researchers while restructuring its legendary FAIR lab to let go…">
+    <meta property="og:url" content="https://mlsys.engineering/preface/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Preface — MLSys Engineering">
+    <meta name="twitter:description" content="In 2025, as the AI arms race intensified, Meta spent billions to recruit a handful of top AI researchers while restructuring its legendary FAIR lab to let go…">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../preface/"><span
+                    class="toc-current">Preface</span></a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-matmul/inner-dimension-tiling/">Inner-dimension tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../compilers/eager-vs-compiled/">Eager vs. compiled</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../distributed-basics/">13. Distributed basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../distributed-basics/nodes-and-clusters/">Nodes and clusters</a>
+                </li>
+                
+                <li>
+                    <a href="../distributed-basics/interconnect-hierarchy/">Interconnect hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../distributed-basics/collectives/">Collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../distributed-basics/data-movement-collectives/">Data movement collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../distributed-basics/reduction-collectives/">Reduction collectives</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../optimizing-all-reduce/">14. Optimizing All-Reduce</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../optimizing-all-reduce/naive-all-reduce/">Naive All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-all-reduce/balancing-all-reduce/">Balancing All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-all-reduce/communication-analysis/">Communication analysis</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-all-reduce/ring-all-reduce/">Ring All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../optimizing-all-reduce/performance-analysis/">Performance analysis</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="chapter-title" id="preface">
+  <h1>Preface</h1>
+</div>
+
+<p>In 2025, as the AI arms race intensified, Meta spent billions to recruit a handful of top AI researchers while restructuring its legendary FAIR lab to let go of hundreds of AI researchers and seeing the departure of pioneers like Turing Award winner Yann LeCun. Meanwhile, Elon Musk eliminated the title of "researcher" at xAI, reclassifying everyone as an engineer. Then in 2026, Nobel Prize winner Demis Hassabis stepped down as CEO of Google DeepMind to take an advisory role as Google shifted the lab toward a more product-focused structure.</p>
+<p>These events signaled a fundamental shift in the demand for AI talent. Research budgets are concentrating on a few high-paying roles, away from the majority. It is no longer about open-ended exploration, but product-led research. A company now only needs a few elite researchers to make the algorithmic breakthroughs, backed by an army of machine learning engineers to improve the model's product quality.</p>
+<p>The industry's goals have become clear and urgent: improve AI and accelerate its mass adoption using existing technology. Training large models is extremely compute-intensive and costly, so companies concentrate scarce compute resources on a small number of the most promising researchers to reduce time and expense. As a result, people with alternative research visions, or those who are not at the top of the job market, are increasingly sidelined, even if their ideas are valid. There is simply no time or resources left for them.</p>
+<p>Today, researchers and machine learning engineers also need to learn Machine Learning Systems (MLSys) because compute is the bottleneck. They can no longer design a model in isolation and leave efficiency as an afterthought. Instead, they work closely with MLSys engineers from an early stage to optimize the model for performance and serving cost, so it can serve more people with limited compute once it is ready. To collaborate effectively, they need a solid understanding of MLSys themselves.</p>
+<p>On the other hand, the demand for MLSys engineers is growing steadily. Tech giants are buying up every scrap of compute available on the planet, and even putting some in space, yet they remain "compute-hungry." Companies are bottlenecked by hardware, creating a massive need for MLSys engineers who can ease the crunch by making systems more efficient.</p>
+<p>AI coding agents push this demand even higher. Today, agents can generate huge amounts of low-level code, from writing and porting kernels to running optimization loops, which makes human MLSys engineers the main productivity bottleneck. Skilled humans are still needed to guide the architecture and judge what agents produce, because without strong oversight and clear boundaries, a complex system can quickly degrade and collapse catastrophically. To ease this bottleneck, companies want even more MLSys engineers. In fierce competition over massive compute budgets, there is no finish line. Every small gain in efficiency delivers a huge return, making the cost of hiring them easy to justify.</p>
+<p>The supply of MLSys engineers, researchers, or ML engineers with strong MLSys skills remains low because the field is still incredibly challenging. Writing low-level code by hand is no longer the main barrier. Instead, the work left for humans is what used to be the job of a staff-level engineer or higher: designing architectures, spotting bottlenecks across the full stack from hardware physics to distributed clusters, and reviewing large amounts of generated code.</p>
+<p>Doing that well requires clear mental models, strong systems thinking, and knowing MLSys inside out. AI is powerful, but it has to be confined to stay useful rather than harmful. Only someone who truly understands how the system works underneath can judge AI output accurately, set the right guardrails, and protect the long-term health of the system. That bar is high, and once you reach it, you become highly valuable.</p>
+<p>To be fair, this boom will not last forever. It will likely end once either of two conditions is met. The first is that the AI arms race cools down and companies shift from aggressive spending to cutting costs, which would signal a broader slowdown or maturity across the entire AI industry. The second is that AI agents become capable enough to handle full-stack architecture, guardrails, and long-term system health without human judgment. If models can design, reason through, and reliably verify systems this complex on their own, virtually all software engineering, and even AI research itself, would need far fewer people at the same time. Nobody knows when either condition will be met, and neither one singles out MLSys. Until then, MLSys remains one of the best places to build deep, lasting skills.</p>
+<p>In summary, the industry is shifting from hiring many open-ended researchers to wanting fewer top researchers alongside more product-driven researchers, ML engineers, and MLSys engineers. All of them need to upskill in MLSys to stay relevant. The gap between high demand and low supply, together with the high bar for real systems thinking, makes MLSys engineering a rare and vital skill.</p>
+<p>While many of my friends with exceptional skills joined that short list of elite researchers, I followed my passion and moved into MLSys engineering. Looking back, the transition wasn't easy. The learning curve was steep, and at times, the knowledge felt impenetrable. Still, I made it through, and I now work in this field every day.</p>
+<p>I went through those hurdles so you don't have to. Isolated facts and framework details fade away quickly once you stop using them. Learning to ride a bike is different. You do not memorize a list of rules. You train a sense of balance that you never lose. That is how I designed this book. Rather than a dense reference manual, reading through it is training to build the core foundations, mental models, and systems thinking that stay with you for good.</p>
+<p>Think of this book as a ramp into MLSys. No single book can cover every tool or optimization in a field that moves this fast. Instead, it gets you up to speed so that once you finish it, you are ready to explore the MLSys landscape on your own. Getting there takes time and energy, but you aren't alone on this journey. I, and fellow readers from around the world, are with you. Now, hoist the sails. We are ready to set out!</p>
+<p><br>
+<strong>The Author</strong><br>
+<em>San Francisco, CA</em><br>
+<em>December 2026</em></p>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../">Home</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../what-is-mlsys/">What is MLSys?</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>
