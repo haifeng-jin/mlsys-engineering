@@ -1,0 +1,57 @@
+<svg viewBox="0 0 550 121" width="550" height="121" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(128.0,5.0)">
+<text x="38.0" y="14" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">A</text>
+<rect x="0" y="30" width="19" height="19" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="49" width="19" height="19" fill="var(--diagram-hue-5, #e06c75)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="0" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="19" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="38" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="57" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="92.5" y="68.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">@</text>
+<text x="147.0" y="14" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">B</text>
+<rect x="109" y="30" width="19" height="19" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="30" width="19" height="19" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="109" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="109" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="109" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="128" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="147" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="166" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="201.5" y="68.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">=</text>
+<text x="256.0" y="14" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">C</text>
+<rect x="218" y="30" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="30" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="30" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="218" y="49" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="49" width="19" height="19" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="49" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="218" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="68" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="218" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="237" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="256" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="275" y="87" width="19" height="19" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+</g>
+</svg>

@@ -1,0 +1,63 @@
+<svg viewBox="0 0 550 328" width="550" height="328" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(32.74000000000001,6.0)">
+<rect x="-14.480000000000018" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="7.519999999999982" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="97.03999999999998" y="5" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="119.03999999999998" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Gradients</text>
+<rect x="227.27999999999997" y="5" width="16" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="249.27999999999997" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Optimizer</text>
+<rect x="357.52" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="379.52" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<rect x="10" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="50" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x</text>
+<path d="M 90 184 C 117.0 184 117.0 112 144 112" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,112 144,109.0 144,115.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0</text>
+<rect x="154" y="56" width="304" height="112" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-3-170-72"><rect x="170" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-3-170-72)"><rect x="170" y="72" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="1" /><rect x="210.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="0.25" /></g>
+<rect x="170" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Opt</text>
+<defs><clipPath id="tp-split-4-266-72"><rect x="266" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-4-266-72)"><rect x="266" y="72" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="1" /><rect x="306.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="0.25" /></g>
+<rect x="266" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">w.grad</text>
+<defs><clipPath id="tp-split-5-362-72"><rect x="362" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-5-362-72)"><rect x="362" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /><rect x="402.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /></g>
+<rect x="362" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="120" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x.grad</text>
+<rect x="362" y="120" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<path d="M 90 184 C 117.0 184 117.0 256 144 256" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,256 144,253.0 144,259.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="188" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1</text>
+<rect x="154" y="200" width="304" height="112" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-6-170-264"><rect x="170" y="264" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-6-170-264)"><rect x="170" y="264" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="0.25" /><rect x="210.0" y="264" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="1" /></g>
+<rect x="170" y="264" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="281" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Opt</text>
+<defs><clipPath id="tp-split-7-266-264"><rect x="266" y="264" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-7-266-264)"><rect x="266" y="264" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="0.25" /><rect x="306.0" y="264" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="1" /></g>
+<rect x="266" y="264" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="281" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">w.grad</text>
+<defs><clipPath id="tp-split-8-362-264"><rect x="362" y="264" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-8-362-264)"><rect x="362" y="264" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /><rect x="402.0" y="264" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /></g>
+<rect x="362" y="264" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="281" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="216" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="233" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x.grad</text>
+<rect x="362" y="216" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="233" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<line x1="402.00" y1="184.00" x2="402.00" y2="162.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="402.00,152.00 405.00,162.00 399.00,162.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="402.00" y1="184.00" x2="402.00" y2="206.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="402.00,216.00 399.00,206.00 405.00,206.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="306.00" y1="184.00" x2="306.00" y2="162.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,152.00 309.00,162.00 303.00,162.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="306.00" y1="184.00" x2="306.00" y2="206.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,216.00 303.00,206.00 309.00,206.00" fill="var(--text-main, black)" stroke="none" />
+<text x="418" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Reduce</text>
+</g>
+</svg>

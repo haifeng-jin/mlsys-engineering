@@ -1,0 +1,61 @@
+<svg viewBox="0 0 550 394" width="550" height="394" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(35.0,5)">
+<line x1="240" y1="0" x2="240" y2="384" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<line x1="0" y1="192" x2="480" y2="192" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<text x="102" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Start</text>
+<rect x="0" y="32" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<text x="42" y="68" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="120" y="32" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<text x="162" y="68" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="120" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<text x="162" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="0" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="42" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<text x="378" y="9" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 1</text>
+<rect x="276" y="32" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="396" y="32" width="84" height="50" rx="5" ry="5" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="48" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<text x="438" y="68" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0+4=4</text>
+<rect x="396" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<text x="438" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="276" y="118" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="134" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="318" y="154" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<line x1="360.00" y1="57.00" x2="386.00" y2="57.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="396.00,57.00 386.00,60.00 386.00,54.00" fill="var(--text-main, black)" stroke="none" />
+<text x="378" y="46" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<text x="102" y="375" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 2</text>
+<rect x="0" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="120" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="120" y="302" width="84" height="50" rx="5" ry="5" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<text x="162" y="338" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4+8=12</text>
+<rect x="0" y="302" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="42" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="42" y="338" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<line x1="162.00" y1="266.00" x2="162.00" y2="292.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="162.00,302.00 159.00,292.00 165.00,292.00" fill="var(--text-main, black)" stroke="none" />
+<text x="171" y="284" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="start" dominant-baseline="middle">4</text>
+<text x="378" y="375" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Step 3</text>
+<rect x="276" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="396" y="216" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="232" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="396" y="302" width="84" height="50" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="438" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="276" y="302" width="84" height="50" rx="5" ry="5" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="318" y="318" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<text x="318" y="338" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12+12=24</text>
+<line x1="396.00" y1="327.00" x2="370.00" y2="327.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="360.00,327.00 370.00,324.00 370.00,330.00" fill="var(--text-main, black)" stroke="none" />
+<text x="378" y="341" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+</g>
+</svg>

@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en" class="preload">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Applies the saved/preferred theme before first paint, so the page
+         never paints dark-then-corrects-to-light. Must run before the
+         stylesheet so the right CSS variables are already in play. -->
+    <script>
+        (function () {
+            var mode = localStorage.getItem('theme') || 'system';
+            var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+            var theme = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+            if (theme === 'light') {
+                document.documentElement.setAttribute('data-theme', 'light');
+            }
+        })();
+    </script>
+    <title>Tensor parallelism — MLSys Engineering</title>
+    <meta name="description" content="Tensor parallelism takes a different approach. To see how it works, start with a simple two-layer network running on a single GPU.">
+    <link rel="canonical" href="https://mlsys.engineering/parallelism-strategies/tensor-parallelism/">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="MLSys Engineering">
+    <meta property="og:title" content="Tensor parallelism — MLSys Engineering">
+    <meta property="og:description" content="Tensor parallelism takes a different approach. To see how it works, start with a simple two-layer network running on a single GPU.">
+    <meta property="og:url" content="https://mlsys.engineering/parallelism-strategies/tensor-parallelism/">
+    <meta property="og:image" content="https://mlsys.engineering/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:image" content="https://mlsys.engineering/og-image.png">
+    <meta name="twitter:title" content="Tensor parallelism — MLSys Engineering">
+    <meta name="twitter:description" content="Tensor parallelism takes a different approach. To see how it works, start with a simple two-layer network running on a single GPU.">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="stylesheet" href="/css/custom.css">
+    <link rel="stylesheet" href="/css/code-highlight.css">
+    <!-- Google Analytics -->
+    <script>
+        if (window.location.hostname.endsWith('mlsys.engineering')) {
+            var s = document.createElement('script');
+            s.async = true;
+            s.src = 'https://www.googletagmanager.com/gtag/js?id=G-249X3JVF0Y';
+            document.head.appendChild(s);
+            window.dataLayer = window.dataLayer || [];
+            function gtag() { dataLayer.push(arguments); }
+            gtag('js', new Date());
+            gtag('config', 'G-249X3JVF0Y');
+        }
+    </script>
+</head>
+
+<body>
+    <div class="main-wrapper">
+        <nav>
+            <div class="toc" id="toc">
+    <ul class="sectlevel1">
+
+         <li class="toc-chapter">
+            <a href="../../">Home</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../preface/">Preface</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../what-is-mlsys/">1. What is MLSys?</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../what-is-mlsys/an-intuitive-understanding/">An intuitive understanding</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/comparison-to-traditional-systems/">Comparison to traditional systems</a>
+                </li>
+                
+                <li>
+                    <a href="../../what-is-mlsys/formal-definition/">Formal definition</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../matrix-multiplication/">2. Matrix multiplication</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../matrix-multiplication/tensor/">Tensor</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/ops/">Ops</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matrix-multiplication-math/">Matrix multiplication (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../matrix-multiplication/matmul-a-naive-implementation/">Matmul (a naive implementation)</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../parallel-computing/">3. Parallel computing</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallel-computing/multi-threading/">Multi-threading</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/race-condition/">Race condition</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/sync-call/">Sync call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/async-call/">Async call</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/lock/">Lock</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/atomic-operations/">Atomic operations</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallel-computing/barrier/">Barrier</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../memory/">4. Memory</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../memory/memory-wall/">Memory wall</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/host-memory-vs-device-memory/">Host memory vs. device memory</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/memory-hierarchy/">Memory hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/bandwidth/">Bandwidth</a>
+                </li>
+                
+                <li>
+                    <a href="../../memory/latency/">Latency</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../gpu-architecture/">5. GPU architecture</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../gpu-architecture/the-gpu/">The GPU</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/the-streaming-multiprocessor/">The streaming multiprocessor</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-programming-model/">GPU programming model</a>
+                </li>
+                
+                <li>
+                    <a href="../../gpu-architecture/gpu-memory-hierarchy/">GPU memory hierarchy</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-basics/">6. Performance basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-basics/profiling/">Profiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/pipelining/">Pipelining</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/memory-bound/">Memory-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/compute-bound/">Compute-bound</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-basics/op-fusion/">Op fusion</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../performance-metrics/">7. Performance metrics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../performance-metrics/throughput/">Throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/latency-vs-throughput/">Latency vs. throughput</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity/">Arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/arithmetic-intensity-math/">Arithmetic intensity (math)</a>
+                </li>
+                
+                <li>
+                    <a href="../../performance-metrics/roofline-model/">Roofline model</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../optimizing-matmul/">8. Optimizing matmul</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-matmul/naive-tiling/">Naive tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/output-tiling/">Output tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/inner-dimension-tiling/">Inner-dimension tiling</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/beyond-arithmetic-intensity/">Beyond arithmetic intensity</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/matmul-gpu-kernel/">Matmul GPU kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-matmul/tensor-cores/">Tensor Cores</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../precision/">9. Precision</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../precision/decimal-floating-point/">Decimal floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/binary-floating-point/">Binary floating-point</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/special-values/">Special values</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/common-data-types/">Common data types</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/arithmetic/">Arithmetic</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/precision-loss/">Precision loss</a>
+                </li>
+                
+                <li>
+                    <a href="../../precision/non-associativity/">Non-associativity</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../frameworks/">10. Frameworks</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../frameworks/what-is-a-framework/">What is a framework?</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/python-and-c-runtime/">Python and C++ runtime</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/cpu-gpu-overlap/">CPU-GPU overlap</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/backpropagation/">Backpropagation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/automatic-differentiation/">Automatic differentiation</a>
+                </li>
+                
+                <li>
+                    <a href="../../frameworks/activation-checkpointing/">Activation checkpointing</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../compilers/">11. Compilers</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../compilers/what-is-a-compiler/">What is a compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/optimizing-a-linear-layer/">Optimizing a linear layer</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/what-is-an-ml-compiler/">What is an ML compiler?</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/computation-graph/">Computation graph</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/traditional-vs-ml-compilers/">Traditional vs. ML compilers</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/jit-vs-aot/">JIT vs. AOT</a>
+                </li>
+                
+                <li>
+                    <a href="../../compilers/eager-vs-compiled/">Eager vs. compiled</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../kernel-languages/">12. Kernel languages</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../kernel-languages/when-compilers-fall-short/">When compilers fall short</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/writing-a-custom-kernel/">Writing a custom kernel</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/parsing-python/">Parsing Python</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/ir-optimization/">IR optimization</a>
+                </li>
+                
+                <li>
+                    <a href="../../kernel-languages/compiler-vs-kernel/">Compiler vs. kernel</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../distributed-basics/">13. Distributed basics</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../distributed-basics/nodes-and-clusters/">Nodes and clusters</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/interconnect-hierarchy/">Interconnect hierarchy</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/collectives/">Collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/data-movement-collectives/">Data movement collectives</a>
+                </li>
+                
+                <li>
+                    <a href="../../distributed-basics/reduction-collectives/">Reduction collectives</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../optimizing-all-reduce/">14. Optimizing All-Reduce</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/naive-all-reduce/">Naive All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/balancing-all-reduce/">Balancing All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/communication-analysis/">Communication analysis</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/ring-all-reduce/">Ring All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/hierarchical-all-reduce/">Hierarchical All-Reduce</a>
+                </li>
+                
+                <li>
+                    <a href="../../optimizing-all-reduce/performance-analysis/">Performance analysis</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter toc-chapter-current">
+            <a href="../../parallelism-strategies/">15. Parallelism strategies</a>
+            
+            <ul class="sectlevel2">
+                
+                <li>
+                    <a href="../../parallelism-strategies/memory-breakdown/">Memory breakdown</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallelism-strategies/data-parallelism/">Data parallelism</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallelism-strategies/tensor-parallelism/"><span
+                            class="toc-current">Tensor parallelism</span></a>
+                </li>
+                
+                <li>
+                    <a href="../../parallelism-strategies/pipeline-parallelism/">Pipeline parallelism</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallelism-strategies/comparing-strategies/">Comparing strategies</a>
+                </li>
+                
+                <li>
+                    <a href="../../parallelism-strategies/combining-strategies/">Combining strategies</a>
+                </li>
+                
+            </ul>
+            
+        </li>
+        
+         <li class="toc-chapter">
+            <a href="../../to-be-continued/">To be continued ...</a>
+            
+            <ul class="sectlevel2">
+                
+            </ul>
+            
+        </li>
+        
+    </ul>
+</div>
+        </nav>
+        <div class="page-content">
+            <!-- Center Top Title & Sidebar Button -->
+            <header id="top-bar">
+                <button id="menu-toggle" aria-label="Toggle Table of Contents">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M9 18l6-6-6-6"></path>
+                    </svg>
+                </button>
+                <a href="/" class="book-title">MLSYS ENGINEERING</a>
+                <!-- Theme toggle: cycles Light -> Dark -> System on click (theme.js) -->
+                <button id="theme-toggle" aria-label="Toggle theme">
+                    <svg id="theme-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+                    </svg>
+                </button>
+            </header>
+            <div class="layout-container">
+                <div id="content">
+                    <div class="section-title" id="tensor-parallelism">
+  <h2>15.3. Tensor parallelism</h2>
+</div>
+
+<p>Tensor parallelism takes a different approach. To see how it works, start with a simple two-layer network running on a single GPU.</p>
+<div class="listingblock" id="code-tensor-single-gpu">
+    <div class="title">Code 53. Two-layer MLP on a single GPU.</div>
+    <div class="codehilite"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">torch</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">torch.nn.functional</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">F</span>
+
+<span class="n">x</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+<span class="n">w1</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">16</span><span class="p">)</span>
+<span class="n">w2</span> <span class="o">=</span> <span class="n">torch</span><span class="o">.</span><span class="n">randn</span><span class="p">(</span><span class="mi">16</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+
+<span class="n">z</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">w1</span><span class="p">)</span>   <span class="c1"># (4, 16)</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">z</span> <span class="o">@</span> <span class="n">w2</span>           <span class="c1"># (4, 8)</span>
+</code></pre></div>
+</div>
+
+<p>Here, the input <code>x</code> has shape <code>(4, 8)</code>. The first layer multiplies <code>x</code> by <code>w1</code> and applies <code>ReLU</code> element by element to produce the intermediate activation <code>z</code> with shape <code>(4, 16)</code>. The second layer multiplies <code>z</code> by <code>w2</code> to produce the final output <code>y</code> with shape <code>(4, 8)</code>.</p>
+<p>Just as data parallelism splits the input across GPUs, tensor parallelism splits the weight matrices across GPUs. Each GPU holds half of each matrix, so the compute can largely run in parallel and independently except for a few sync points. For these two layers, the GPUs only need to sync once after both matrix multiplications, so the network can continue to downstream layers. The snippet below is mathematically equivalent to the one above, but split across two GPUs.</p>
+<div class="listingblock" id="code-tensor-parallel-split">
+    <div class="title">Code 54. Two-layer MLP split across two GPUs.</div>
+    <div class="codehilite"><pre><span></span><code><span class="c1"># Split w1 by columns and w2 by rows</span>
+<span class="n">w1_a</span><span class="p">,</span> <span class="n">w1_b</span> <span class="o">=</span> <span class="n">w1</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>  <span class="c1"># (8, 16) -&gt; each (8, 8)</span>
+<span class="n">w2_a</span><span class="p">,</span> <span class="n">w2_b</span> <span class="o">=</span> <span class="n">w2</span><span class="o">.</span><span class="n">chunk</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="n">dim</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>  <span class="c1"># (16, 8) -&gt; each (8, 8)</span>
+
+<span class="c1"># GPU 0 (cuda:0)</span>
+<span class="n">z_a</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">w1_a</span><span class="p">)</span>           <span class="c1"># (4, 8)</span>
+<span class="n">y_a</span> <span class="o">=</span> <span class="n">z_a</span> <span class="o">@</span> <span class="n">w2_a</span>                 <span class="c1"># (4, 8)</span>
+
+<span class="c1"># GPU 1 (cuda:1)</span>
+<span class="n">z_b</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x</span> <span class="o">@</span> <span class="n">w1_b</span><span class="p">)</span>           <span class="c1"># (4, 8)</span>
+<span class="n">y_b</span> <span class="o">=</span> <span class="n">z_b</span> <span class="o">@</span> <span class="n">w2_b</span>                 <span class="c1"># (4, 8)</span>
+
+<span class="c1"># All-Reduce: element-wise sum synced to both GPUs</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">y_a</span> <span class="o">+</span> <span class="n">y_b</span>                    <span class="c1"># matches single-GPU y</span>
+</code></pre></div>
+</div>
+
+<p>Note that you do not need to understand why this split is mathematically equivalent or why the sync happens right after the second matrix multiplication, though you are welcome to derive it by hand or check it with <code>torch.allclose</code> if you want to dig deeper.</p>
+<p>What matters here is the pattern: <code>w1</code> is split by columns and <code>w2</code> is split by rows, so each GPU holds half of the weights and computes its own <code>(4, 8)</code> result before combining <code>y_a</code> and <code>y_b</code> with an element-wise add.</p>
+<p>Notice that <code>y_a</code> and <code>y_b</code> are already full-size <code>(4, 8)</code> tensors rather than smaller slices, so splitting across more GPUs does not shrink the tensor that needs to be synced. The figure below summarizes this setup for inference.</p>
+<div class="imageblock text-center" id="tensor-parallelism-inference">
+    <div class="content">
+        <svg viewBox="0 0 550 232" width="550" height="232" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(68.5,6.0)">
+<rect x="107.75999999999999" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="129.76" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="219.27999999999997" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="241.27999999999997" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<rect x="10" y="120" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="50" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x</text>
+<path d="M 90 136 C 117.0 136 117.0 88 144 88" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,88 144,85.0 144,91.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0</text>
+<rect x="154" y="56" width="208" height="64" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-1-170-72"><rect x="170" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-1-170-72)"><rect x="170" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /><rect x="210.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /></g>
+<rect x="170" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="72" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<path d="M 90 136 C 117.0 136 117.0 184 144 184" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,184 144,181.0 144,187.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="140" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1</text>
+<rect x="154" y="152" width="208" height="64" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-2-170-168"><rect x="170" y="168" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-2-170-168)"><rect x="170" y="168" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /><rect x="210.0" y="168" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /></g>
+<rect x="170" y="168" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<line x1="306.00" y1="136.00" x2="306.00" y2="114.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,104.00 309.00,114.00 303.00,114.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="306.00" y1="136.00" x2="306.00" y2="158.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,168.00 303.00,158.00 309.00,158.00" fill="var(--text-main, black)" stroke="none" />
+<text x="322" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Reduce</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 99. Tensor parallelism for inference.</div>
+</div>
+
+<p>In the figure above, both GPUs receive the full input <code>x</code>, while the solid half of the blue box shows that each GPU only holds half of the weights. After each GPU computes its partial output locally, the two GPUs run an All-Reduce between their yellow activation boxes to sum <code>y_a</code> and <code>y_b</code> into the final output <code>y</code>.</p>
+<p>During training, we need to treat two types of gradients differently. As a quick recap, the backward function takes the forward inputs (<code>x</code> and <code>w</code>) together with the gradient of the forward output (<code>y.grad</code>), and produces two gradients: <code>w.grad</code> to update the weights, and <code>x.grad</code> to pass backward to earlier layers, as introduced in <a href="../../frameworks/backpropagation/#backpropagation" title="Backpropagation">Section 10.4</a>. The figure below shows how these tensors connect.</p>
+<div class="imageblock text-center" id="matmul-backward-recap">
+    <div class="content">
+        <svg viewBox="0 0 550 282" width="550" height="282" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(88.67000000000002,6.0)">
+<rect x="8.639999999999986" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="30.639999999999986" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="120.15999999999998" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="142.15999999999997" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<rect x="269.12" y="5" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="291.12" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Gradients</text>
+<rect x="40" y="42" width="176" height="32" rx="16" ry="16" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="128" y="59" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">forward</text>
+<rect x="40" y="106" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="80" y="123" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x</text>
+<rect x="136" y="106" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="176" y="123" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">w</text>
+<rect x="264" y="106" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="304" y="123" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">y</text>
+<line x1="80.00" y1="106.00" x2="80.00" y2="84.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="80.00,74.00 83.00,84.00 77.00,84.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="176.00" y1="106.00" x2="176.00" y2="84.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="176.00,74.00 179.00,84.00 173.00,84.00" fill="var(--text-main, black)" stroke="none" />
+<path d="M 216 58 L 298 58 Q 304 58 304 64 L 304 96" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="304,106 301,96 307,96" fill="var(--text-main, black)" stroke="none" />
+<rect x="40" y="170" width="176" height="32" rx="16" ry="16" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="128" y="187" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">backward</text>
+<line x1="80.00" y1="138.00" x2="80.00" y2="160.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="80.00,170.00 77.00,160.00 83.00,160.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="176.00" y1="138.00" x2="176.00" y2="160.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="176.00,170.00 173.00,160.00 179.00,160.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="40" y="234" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="80" y="251" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x.grad</text>
+<rect x="136" y="234" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="176" y="251" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">w.grad</text>
+<rect x="264" y="234" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="304" y="251" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">y.grad</text>
+<line x1="80.00" y1="202.00" x2="80.00" y2="224.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="80.00,234.00 77.00,224.00 83.00,224.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="176.00" y1="202.00" x2="176.00" y2="224.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="176.00,234.00 173.00,224.00 179.00,224.00" fill="var(--text-main, black)" stroke="none" />
+<path d="M 304 234 L 304 192 Q 304 186 298 186 L 226 186" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="216,186 226,183 226,189" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 100. Forward and backward inputs and outputs for a layer.</div>
+</div>
+
+<p>In tensor parallelism, each GPU holds a different slice of the weights <code>w</code>, so its backward pass produces the complete <code>w.grad</code> for that slice and needs no sync with the other GPU. The input <code>x</code>, however, was used in full by both GPUs along two separate paths. As a result, each GPU computes only a partial gradient (<code>x_a.grad</code> and <code>x_b.grad</code>). Because adding them together yields the exact same <code>x.grad</code> that serves as the input to the previous layer's backward function, the two partial gradients must be summed before moving backward. The snippet below demonstrates this in PyTorch.</p>
+<div class="listingblock" id="code-tensor-parallel-backward">
+    <div class="title">Code 55. Partial input gradients in tensor parallelism.</div>
+    <div class="codehilite"><pre><span></span><code><span class="c1"># Each GPU keeps its own copy of x so we can inspect its partial x.grad</span>
+<span class="n">x_a</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span><span class="o">.</span><span class="n">requires_grad_</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+<span class="n">x_b</span> <span class="o">=</span> <span class="n">x</span><span class="o">.</span><span class="n">detach</span><span class="p">()</span><span class="o">.</span><span class="n">clone</span><span class="p">()</span><span class="o">.</span><span class="n">requires_grad_</span><span class="p">(</span><span class="kc">True</span><span class="p">)</span>
+
+<span class="c1"># GPU 0 (cuda:0)</span>
+<span class="n">y_a</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x_a</span> <span class="o">@</span> <span class="n">w1_a</span><span class="p">)</span> <span class="o">@</span> <span class="n">w2_a</span>
+
+<span class="c1"># GPU 1 (cuda:1)</span>
+<span class="n">y_b</span> <span class="o">=</span> <span class="n">F</span><span class="o">.</span><span class="n">relu</span><span class="p">(</span><span class="n">x_b</span> <span class="o">@</span> <span class="n">w1_b</span><span class="p">)</span> <span class="o">@</span> <span class="n">w2_b</span>
+
+<span class="c1"># All-Reduce: forward output synced to both GPUs, then run backward</span>
+<span class="n">y</span> <span class="o">=</span> <span class="n">y_a</span> <span class="o">+</span> <span class="n">y_b</span>
+<span class="n">y</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="o">.</span><span class="n">backward</span><span class="p">()</span>
+
+<span class="c1"># All-Reduce: partial x.grad summed and synced to both GPUs</span>
+<span class="n">x_grad</span> <span class="o">=</span> <span class="n">x_a</span><span class="o">.</span><span class="n">grad</span> <span class="o">+</span> <span class="n">x_b</span><span class="o">.</span><span class="n">grad</span>  <span class="c1"># matches single-GPU x.grad</span>
+</code></pre></div>
+</div>
+
+<p>Just as with the forward split, you do not need to derive why the two partial gradients must be summed, because it involves advanced linear algebra. If you want to dig deeper, you can verify it with <code>torch.allclose</code>. The figure below shows the full picture of tensor parallelism for training.</p>
+<div class="imageblock text-center" id="tensor-parallelism">
+    <div class="content">
+        <svg viewBox="0 0 550 328" width="550" height="328" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(32.74000000000001,6.0)">
+<rect x="-14.480000000000018" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="7.519999999999982" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="97.03999999999998" y="5" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="119.03999999999998" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Gradients</text>
+<rect x="227.27999999999997" y="5" width="16" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="249.27999999999997" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Optimizer</text>
+<rect x="357.52" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="379.52" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<rect x="10" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="50" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x</text>
+<path d="M 90 184 C 117.0 184 117.0 112 144 112" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,112 144,109.0 144,115.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0</text>
+<rect x="154" y="56" width="304" height="112" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-3-170-72"><rect x="170" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-3-170-72)"><rect x="170" y="72" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="1" /><rect x="210.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="0.25" /></g>
+<rect x="170" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Opt</text>
+<defs><clipPath id="tp-split-4-266-72"><rect x="266" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-4-266-72)"><rect x="266" y="72" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="1" /><rect x="306.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="0.25" /></g>
+<rect x="266" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">w.grad</text>
+<defs><clipPath id="tp-split-5-362-72"><rect x="362" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-5-362-72)"><rect x="362" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /><rect x="402.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /></g>
+<rect x="362" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="120" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x.grad</text>
+<rect x="362" y="120" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<path d="M 90 184 C 117.0 184 117.0 256 144 256" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,256 144,253.0 144,259.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="188" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1</text>
+<rect x="154" y="200" width="304" height="112" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-6-170-264"><rect x="170" y="264" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-6-170-264)"><rect x="170" y="264" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="0.25" /><rect x="210.0" y="264" width="40.0" height="32" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="1" /></g>
+<rect x="170" y="264" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="281" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Opt</text>
+<defs><clipPath id="tp-split-7-266-264"><rect x="266" y="264" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-7-266-264)"><rect x="266" y="264" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="0.25" /><rect x="306.0" y="264" width="40.0" height="32" fill="var(--diagram-hue-4, #98c379)" fill-opacity="1" /></g>
+<rect x="266" y="264" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="281" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">w.grad</text>
+<defs><clipPath id="tp-split-8-362-264"><rect x="362" y="264" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-8-362-264)"><rect x="362" y="264" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /><rect x="402.0" y="264" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /></g>
+<rect x="362" y="264" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="281" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="216" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="233" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x.grad</text>
+<rect x="362" y="216" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="402" y="233" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<line x1="402.00" y1="184.00" x2="402.00" y2="162.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="402.00,152.00 405.00,162.00 399.00,162.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="402.00" y1="184.00" x2="402.00" y2="206.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="402.00,216.00 399.00,206.00 405.00,206.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="306.00" y1="184.00" x2="306.00" y2="162.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,152.00 309.00,162.00 303.00,162.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="306.00" y1="184.00" x2="306.00" y2="206.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,216.00 303.00,206.00 309.00,206.00" fill="var(--text-main, black)" stroke="none" />
+<text x="418" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Reduce</text>
+</g>
+</svg>
+    </div>
+    <div class="title">Figure 101. Tensor parallelism for training.</div>
+</div>
+
+<p>In the figure above, the weights, weight gradients (<code>w.grad</code>), and optimizer states are all split across the two GPUs, shown by the solid half of each box. None of those three need to be synced between GPUs: each GPU computes <code>w.grad</code> and updates its own slice of weights locally. The only communication happens between the two full-size boxes facing the middle: an All-Reduce combines <code>Act</code> during the forward pass, and a second All-Reduce sums <code>x.grad</code> during the backward pass.</p>
+<p>Spreading tensor parallelism across more than two GPUs follows the exact same pattern. With <code>N</code> GPUs, we simply split <code>w1</code> into <code>N</code> column slices and <code>w2</code> into <code>N</code> row slices, so each GPU holds only <code>1/N</code> of the weights, weight gradients, and optimizer states. As <code>N</code> grows, each GPU does less compute per layer, yet the All-Reduce still has to sum the same full-size tensors across more GPUs, making communication take a larger share of every step. In practice, tensor parallelism is usually limited to a single node of GPUs connected by fast links such as NVLink, as introduced in <a href="../../distributed-basics/interconnect-hierarchy/#interconnect-hierarchy" title="Interconnect hierarchy">Section 13.2</a>.</p>
+<p>Unlike data parallelism, tensor parallelism splits the weights, weight gradients, and optimizer states across GPUs, cutting the memory needed per GPU so models that cannot fit on one GPU can still run. The catch is communication: because every pair of layers requires an All-Reduce in both the forward and backward passes, the GPUs wait on each other frequently. To scale across slower connections with far less communication, the next section splits a model between layers instead of inside them.</p>
+                    
+                </div>
+
+                
+                <div class="nav-footer">
+                    
+                    <div class="nav-link prev-link">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M15 18l-6-6 6-6"></path>
+                        </svg>
+                        <a href="../../parallelism-strategies/data-parallelism/">Data parallelism</a>
+                    </div>
+                    
+
+                    
+                    <div class="nav-link next-link">
+                        <a href="../../parallelism-strategies/pipeline-parallelism/">Pipeline parallelism</a>
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2">
+                            <path d="M9 18l6-6-6-6"></path>
+                        </svg>
+                    </div>
+                    
+                </div>
+                
+
+                <footer class="site-footer">
+                    <p>&copy; <span id="copyright-year"></span> The Author.</p>
+                    <p>Licensed under <a href="https://creativecommons.org/licenses/by-nc-nd/4.0/" target="_blank"
+                            rel="noopener noreferrer">CC BY-NC-ND 4.0</a></p>
+                </footer>
+            </div>
+        </div><!-- /.page-content -->
+    </div><!-- /.main-wrapper -->
+    <!-- External scripts -->
+    <script src="/js/sidebar.js"></script>
+    <script src="/js/toc-fold.js"></script>
+    <script src="/js/scroll.js"></script>
+    <script src="/js/theme.js"></script>
+    <script src="/js/copyright.js"></script>
+    <!-- Initial sidebar state is now applied. Wait two animation frames so
+         the browser actually paints that corrected state before we
+         re-enable transitions -- removing the class synchronously here
+         would batch into the same style pass and animate it anyway. -->
+    <script>
+        requestAnimationFrame(function () {
+            requestAnimationFrame(function () {
+                document.documentElement.classList.remove('preload');
+            });
+        });
+    </script>
+    
+</body>
+
+</html>

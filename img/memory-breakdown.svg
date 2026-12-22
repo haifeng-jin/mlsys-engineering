@@ -1,0 +1,24 @@
+<svg viewBox="0 0 550 149" width="550" height="149" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(10.450000000000017,7)">
+<rect x="16" y="3" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="38" y="11" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="122" y="3" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="144" y="11" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Gradients</text>
+<rect x="244" y="3" width="16" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="266" y="11" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Optimizer</text>
+<rect x="372" y="3" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="394" y="11" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<text x="86" y="64" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">Inference</text>
+<rect x="96" y="46" width="42" height="34" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="138" y="46" width="21" height="34" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="86" y="116" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">Training</text>
+<rect x="96" y="98" width="42" height="34" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="117" y="116" font-size="13" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">10%</text>
+<rect x="138" y="98" width="42" height="34" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="159" y="116" font-size="13" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">10%</text>
+<rect x="180" y="98" width="252" height="34" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="116" font-size="13" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">60%</text>
+<rect x="432" y="98" width="84" height="34" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="474" y="116" font-size="13" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">20%</text>
+</g>
+</svg>

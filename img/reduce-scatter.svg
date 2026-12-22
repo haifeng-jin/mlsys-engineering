@@ -1,0 +1,51 @@
+<svg viewBox="0 0 550 220" width="550" height="220" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(17.625,-16)">
+<line x1="212.00" y1="126.00" x2="333.00" y2="126.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="343.00,126.00 333.00,129.00 333.00,123.00" fill="var(--text-main, black)" stroke="none" />
+<text x="277" y="105" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Reduce-Scatter</text>
+<text x="28" y="37" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="70" y="21" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="85" y="37" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">0</text>
+<rect x="100" y="21" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="115" y="37" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">1</text>
+<rect x="130" y="21" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="145" y="37" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">2</text>
+<rect x="160" y="21" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="175" y="37" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">3</text>
+<rect x="365" y="21" width="142" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="436" y="37" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">24=0+4+8+12</text>
+<text x="28" y="97" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="70" y="81" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="85" y="97" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">4</text>
+<rect x="100" y="81" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="115" y="97" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">5</text>
+<rect x="130" y="81" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="145" y="97" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">6</text>
+<rect x="160" y="81" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="175" y="97" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">7</text>
+<rect x="365" y="81" width="142" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="436" y="97" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">28=1+5+9+13</text>
+<text x="28" y="157" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 2</text>
+<rect x="70" y="141" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="85" y="157" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">8</text>
+<rect x="100" y="141" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="115" y="157" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">9</text>
+<rect x="130" y="141" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="145" y="157" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">10</text>
+<rect x="160" y="141" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="175" y="157" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">11</text>
+<rect x="365" y="141" width="142" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="436" y="157" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">32=2+6+10+14</text>
+<text x="28" y="217" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 3</text>
+<rect x="70" y="201" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="85" y="217" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">12</text>
+<rect x="100" y="201" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="115" y="217" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">13</text>
+<rect x="130" y="201" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="145" y="217" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">14</text>
+<rect x="160" y="201" width="30" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="175" y="217" font-size="15" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">15</text>
+<rect x="365" y="201" width="142" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="436" y="217" font-size="14" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">36=3+7+11+15</text>
+</g>
+</svg>

@@ -1,0 +1,29 @@
+<svg viewBox="0 0 550 311" width="550" height="311" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(27.0,-14.0)">
+<text x="100" y="28" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">ML Compiler</text>
+<text x="386" y="28" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Kernel Language</text>
+<rect x="0" y="56" width="200" height="42" rx="21" ry="21" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="100" y="77" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Model</text>
+<rect x="0" y="109" width="200" height="42" rx="5" ry="5" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="100" y="130" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Tracing</text>
+<rect x="0" y="162" width="200" height="42" rx="5" ry="5" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="100" y="183" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Graph Optimizer</text>
+<rect x="0" y="215" width="200" height="42" rx="5" ry="5" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="100" y="236" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Kernel Generator</text>
+<rect x="0" y="268" width="200" height="42" rx="21" ry="21" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="100" y="289" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU Kernels</text>
+<rect x="276" y="46" width="220" height="274" rx="5" ry="5" fill="none" stroke="var(--text-muted, gray)" stroke-width="1.5" stroke-dasharray="5,4" />
+<path d="M 195 215 C 238.00 215 238.00 46 281 46" fill="none" stroke="var(--text-muted, gray)" stroke-width="1.5" stroke-dasharray="5,4" />
+<path d="M 195 257 C 238.00 257 238.00 320 281 320" fill="none" stroke="var(--text-muted, gray)" stroke-width="1.5" stroke-dasharray="5,4" />
+<rect x="286" y="56" width="200" height="42" rx="21" ry="21" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="386" y="77" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Kernel Code</text>
+<rect x="286" y="109" width="200" height="42" rx="5" ry="5" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="386" y="130" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">AST Parser</text>
+<rect x="286" y="162" width="200" height="42" rx="5" ry="5" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="386" y="183" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Kernel Optimizer</text>
+<rect x="286" y="215" width="200" height="42" rx="5" ry="5" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="386" y="236" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU Codegen</text>
+<rect x="286" y="268" width="200" height="42" rx="21" ry="21" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="386" y="289" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU Binary</text>
+</g>
+</svg>

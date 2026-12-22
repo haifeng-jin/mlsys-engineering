@@ -1,0 +1,72 @@
+<svg viewBox="0 0 550 165" width="550" height="165" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(5.0,-6)">
+<text x="54" y="29.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU 0</text>
+<rect x="64" y="16" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="91.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x0</text>
+<rect x="118" y="16" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="145.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x1</text>
+<rect x="172" y="16" width="54" height="24" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="199.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x2</text>
+<rect x="226" y="16" width="54" height="24" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="253.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x3</text>
+<rect x="280" y="16" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="307.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x4</text>
+<rect x="334" y="16" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="361.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x5</text>
+<rect x="388" y="16" width="54" height="24" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="415.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x6</text>
+<rect x="442" y="16" width="54" height="24" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="469.0" y="29.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x7</text>
+<text x="54" y="53.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU 1</text>
+<rect x="118" y="40" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="145.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x0</text>
+<rect x="172" y="40" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="199.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x1</text>
+<rect x="226" y="40" width="54" height="24" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="253.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x2</text>
+<rect x="280" y="40" width="54" height="24" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="307.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x3</text>
+<rect x="334" y="40" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="361.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x4</text>
+<rect x="388" y="40" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="415.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x5</text>
+<rect x="442" y="40" width="54" height="24" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="469.0" y="53.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x6</text>
+<text x="54" y="77.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU 2</text>
+<rect x="172" y="64" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="199.0" y="77.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x0</text>
+<rect x="226" y="64" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="253.0" y="77.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x1</text>
+<rect x="280" y="64" width="54" height="24" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="307.0" y="77.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x2</text>
+<rect x="334" y="64" width="54" height="24" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="361.0" y="77.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x3</text>
+<rect x="388" y="64" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="415.0" y="77.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x4</text>
+<rect x="442" y="64" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="469.0" y="77.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x5</text>
+<text x="54" y="101.0" font-size="16" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="end" dominant-baseline="middle">GPU 3</text>
+<rect x="226" y="88" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="253.0" y="101.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x0</text>
+<rect x="280" y="88" width="54" height="24" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="307.0" y="101.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x1</text>
+<rect x="334" y="88" width="54" height="24" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="361.0" y="101.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x2</text>
+<rect x="388" y="88" width="54" height="24" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="415.0" y="101.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x3</text>
+<rect x="442" y="88" width="54" height="24" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="469.0" y="101.0" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">x4</text>
+<line x1="64.00" y1="136.00" x2="502.00" y2="136.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="512.00,136.00 502.00,139.00 502.00,133.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="64" y1="131" x2="64" y2="141" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="64" y="154" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">0</text>
+<line x1="172" y1="131" x2="172" y2="141" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="172" y="154" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">2 ms</text>
+<line x1="280" y1="131" x2="280" y2="141" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="280" y="154" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">4 ms</text>
+<line x1="388" y1="131" x2="388" y2="141" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="388" y="154" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">6 ms</text>
+<line x1="496" y1="131" x2="496" y2="141" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="496" y="154" font-size="14" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">8 ms</text>
+</g>
+</svg>

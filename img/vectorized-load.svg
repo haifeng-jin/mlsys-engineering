@@ -1,0 +1,84 @@
+<svg viewBox="0 0 550 248" width="550" height="248" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(17.0,-2.5)">
+<text x="300" y="14" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">load_1</text>
+<text x="0" y="43" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Tensor</text>
+<rect x="84" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="111" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[0]</text>
+<rect x="138" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="165" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[1]</text>
+<rect x="192" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="219" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[2]</text>
+<rect x="246" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="273" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[3]</text>
+<rect x="300" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="327" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[4]</text>
+<rect x="354" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="381" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[5]</text>
+<rect x="408" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="435" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[6]</text>
+<rect x="462" y="28" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="489" y="43" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[7]</text>
+<text x="0" y="94" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Threads</text>
+<line x1="111.00" y1="58.00" x2="111.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="111.00,82.00 108.50,75.00 113.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="91" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="111" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T0</text>
+<line x1="165.00" y1="58.00" x2="165.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="165.00,82.00 162.50,75.00 167.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="145" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="165" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T1</text>
+<line x1="219.00" y1="58.00" x2="219.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="219.00,82.00 216.50,75.00 221.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="199" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="219" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T2</text>
+<line x1="273.00" y1="58.00" x2="273.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="273.00,82.00 270.50,75.00 275.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="253" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="273" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T3</text>
+<line x1="327.00" y1="58.00" x2="327.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="327.00,82.00 324.50,75.00 329.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="307" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="327" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T4</text>
+<line x1="381.00" y1="58.00" x2="381.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="381.00,82.00 378.50,75.00 383.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="361" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="381" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T5</text>
+<line x1="435.00" y1="58.00" x2="435.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="435.00,82.00 432.50,75.00 437.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="415" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="435" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T6</text>
+<line x1="489.00" y1="58.00" x2="489.00" y2="75.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="489.00,82.00 486.50,75.00 491.50,75.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="469" y="82" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="489" y="94" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T7</text>
+<text x="300" y="142" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">load_4</text>
+<text x="0" y="171" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Tensor</text>
+<rect x="84" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="111" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[0]</text>
+<rect x="138" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="165" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[1]</text>
+<rect x="192" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="219" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[2]</text>
+<rect x="246" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="273" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[3]</text>
+<rect x="300" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="327" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[4]</text>
+<rect x="354" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="381" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[5]</text>
+<rect x="408" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="435" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[6]</text>
+<rect x="462" y="156" width="54" height="30" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="489" y="171" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">a[7]</text>
+<text x="0" y="234" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Threads</text>
+<path d="M 92 188 A 10 10 0 0 0 102 198 L 282 198 A 10 10 0 0 0 292 188" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="192.00" y1="198.00" x2="192.00" y2="215.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="192.00,222.00 189.50,215.00 194.50,215.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="172" y="222" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="192" y="234" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T0</text>
+<path d="M 308 188 A 10 10 0 0 0 318 198 L 498 198 A 10 10 0 0 0 508 188" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<line x1="408.00" y1="198.00" x2="408.00" y2="215.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="408.00,222.00 405.50,215.00 410.50,215.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="388" y="222" width="40" height="24" rx="5" ry="5" fill="var(--bg-body, white)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="408" y="234" font-size="13" fill="var(--text-main, black)" font-family="var(--font-code), monospace" text-anchor="middle" dominant-baseline="middle">T1</text>
+</g>
+</svg>

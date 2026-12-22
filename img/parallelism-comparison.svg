@@ -1,0 +1,124 @@
+<svg viewBox="0 0 550 362" width="550" height="362" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(29.24000000000001,6.0)">
+<rect x="1.5199999999999818" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="23.519999999999982" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="113.03999999999998" y="5" width="16" height="14" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="135.03999999999996" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Gradients</text>
+<rect x="243.27999999999997" y="5" width="16" height="14" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="265.28" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Optimizer</text>
+<rect x="373.52" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="395.52" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<text x="194" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Inference</text>
+<text x="384" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Training</text>
+<line x1="258" y1="32" x2="258" y2="346" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<line x1="10" y1="149" x2="490" y2="149" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<line x1="10" y1="253" x2="490" y2="253" stroke="var(--text-light, darkgray)" stroke-width="1.5" stroke-dasharray="4 4" />
+<text x="14" y="98.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Data</text>
+<rect x="128" y="62" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="150.00" y1="73.00" x2="166.00" y2="73.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="172.00,73.00 166.00,75.00 166.00,71.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="128" y="110" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="150.00" y1="121.00" x2="166.00" y2="121.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="172.00,121.00 166.00,123.00 166.00,119.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="172" y="62" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="194" y="62" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="172" y="110" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="194" y="110" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="296" y="62" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="318.00" y1="73.00" x2="334.00" y2="73.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="340.00,73.00 334.00,75.00 334.00,71.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="296" y="110" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="318.00" y1="121.00" x2="334.00" y2="121.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="340.00,121.00 334.00,123.00 334.00,119.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="340" y="62" width="22" height="22" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="362" y="62" width="22" height="22" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="384" y="62" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="406" y="62" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="340" y="110" width="22" height="22" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="362" y="110" width="22" height="22" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="384" y="110" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="406" y="110" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="373.00" y1="97.00" x2="373.00" y2="90.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="373.00,84.00 375.00,90.00 371.00,90.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="373.00" y1="97.00" x2="373.00" y2="104.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="373.00,110.00 371.00,104.00 375.00,104.00" fill="var(--text-main, black)" stroke="none" />
+<text x="14" y="202.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Tensor</text>
+<rect x="128" y="190.0" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<path d="M 150 201.0 C 158.0 201.0 158.0 177.0 166 177.0" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="172,177.0 166,175.0 166,179.0" fill="var(--text-main, black)" stroke="none" />
+<path d="M 150 201.0 C 158.0 201.0 158.0 225.0 166 225.0" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="172,225.0 166,223.0 166,227.0" fill="var(--text-main, black)" stroke="none" />
+<rect x="172" y="166" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" />
+<rect x="183.0" y="166" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" />
+<rect x="172" y="166" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="194" y="166" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="172" y="214" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" />
+<rect x="183.0" y="214" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" />
+<rect x="172" y="214" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="194" y="214" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="205.00" y1="201.00" x2="205.00" y2="194.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="205.00,188.00 207.00,194.00 203.00,194.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="205.00" y1="201.00" x2="205.00" y2="208.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="205.00,214.00 203.00,208.00 207.00,208.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="296" y="190.0" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<path d="M 318 201.0 C 326.0 201.0 326.0 177.0 334 177.0" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="340,177.0 334,175.0 334,179.0" fill="var(--text-main, black)" stroke="none" />
+<path d="M 318 201.0 C 326.0 201.0 326.0 225.0 334 225.0" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="340,225.0 334,223.0 334,227.0" fill="var(--text-main, black)" stroke="none" />
+<rect x="340" y="166" width="11.0" height="22" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="1" />
+<rect x="351.0" y="166" width="11.0" height="22" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="0.25" />
+<rect x="340" y="166" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="362" y="166" width="11.0" height="22" fill="var(--diagram-hue-4, #98c379)" fill-opacity="1" />
+<rect x="373.0" y="166" width="11.0" height="22" fill="var(--diagram-hue-4, #98c379)" fill-opacity="0.25" />
+<rect x="362" y="166" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="384" y="166" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" />
+<rect x="395.0" y="166" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" />
+<rect x="384" y="166" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="406" y="166" width="22" height="22" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="428" y="166" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="340" y="214" width="11.0" height="22" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="0.25" />
+<rect x="351.0" y="214" width="11.0" height="22" fill="var(--diagram-hue-3, #c678dd)" fill-opacity="1" />
+<rect x="340" y="214" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="362" y="214" width="11.0" height="22" fill="var(--diagram-hue-4, #98c379)" fill-opacity="0.25" />
+<rect x="373.0" y="214" width="11.0" height="22" fill="var(--diagram-hue-4, #98c379)" fill-opacity="1" />
+<rect x="362" y="214" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="384" y="214" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" />
+<rect x="395.0" y="214" width="11.0" height="22" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" />
+<rect x="384" y="214" width="22" height="22" fill="none" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="406" y="214" width="22" height="22" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="428" y="214" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="417.00" y1="201.00" x2="417.00" y2="194.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="417.00,188.00 419.00,194.00 415.00,194.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="417.00" y1="201.00" x2="417.00" y2="208.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="417.00,214.00 415.00,208.00 419.00,208.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="439.00" y1="201.00" x2="439.00" y2="194.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="439.00,188.00 441.00,194.00 437.00,194.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="439.00" y1="201.00" x2="439.00" y2="208.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="439.00,214.00 437.00,208.00 441.00,208.00" fill="var(--text-main, black)" stroke="none" />
+<text x="14" y="306.0" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Pipeline</text>
+<rect x="128" y="270" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="150.00" y1="281.00" x2="166.00" y2="281.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="172.00,281.00 166.00,283.00 166.00,279.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="172" y="270" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="194" y="270" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="172" y="318" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="194" y="318" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="205.00" y1="292.00" x2="205.00" y2="312.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="205.00,318.00 203.00,312.00 207.00,312.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="296" y="270" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="318.00" y1="281.00" x2="334.00" y2="281.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="340.00,281.00 334.00,283.00 334.00,279.00" fill="var(--text-main, black)" stroke="none" />
+<rect x="340" y="270" width="22" height="22" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="362" y="270" width="22" height="22" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="384" y="270" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="406" y="270" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="340" y="318" width="22" height="22" fill="var(--diagram-hue-3, #c678dd)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="362" y="318" width="22" height="22" fill="var(--diagram-hue-4, #98c379)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="384" y="318" width="22" height="22" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<rect x="406" y="318" width="22" height="22" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="1.5" />
+<line x1="417.00" y1="292.00" x2="417.00" y2="312.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="417.00,318.00 415.00,312.00 419.00,312.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="373.00" y1="318.00" x2="373.00" y2="298.00" stroke="var(--text-main, black)" stroke-width="1.5" stroke-linecap="butt" />
+<polygon points="373.00,292.00 375.00,298.00 371.00,298.00" fill="var(--text-main, black)" stroke="none" />
+</g>
+</svg>

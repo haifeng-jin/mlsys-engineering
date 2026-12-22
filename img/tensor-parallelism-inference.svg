@@ -1,0 +1,35 @@
+<svg viewBox="0 0 550 232" width="550" height="232" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(68.5,6.0)">
+<rect x="107.75999999999999" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="129.76" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="219.27999999999997" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="241.27999999999997" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<rect x="10" y="120" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="50" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x</text>
+<path d="M 90 136 C 117.0 136 117.0 88 144 88" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,88 144,85.0 144,91.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 0</text>
+<rect x="154" y="56" width="208" height="64" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-1-170-72"><rect x="170" y="72" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-1-170-72)"><rect x="170" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /><rect x="210.0" y="72" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /></g>
+<rect x="170" y="72" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="72" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<path d="M 90 136 C 117.0 136 117.0 184 144 184" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<polygon points="154,184 144,181.0 144,187.0" fill="var(--text-main, black)" stroke="none" />
+<text x="154" y="140" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">GPU 1</text>
+<rect x="154" y="152" width="208" height="64" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<defs><clipPath id="tp-split-2-170-168"><rect x="170" y="168" width="80" height="32" rx="6" ry="6" /></clipPath></defs>
+<g clip-path="url(#tp-split-2-170-168)"><rect x="170" y="168" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="0.25" /><rect x="210.0" y="168" width="40.0" height="32" fill="var(--diagram-hue-2, #61afef)" fill-opacity="1" /></g>
+<rect x="170" y="168" width="80" height="32" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="210" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="266" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="306" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<line x1="306.00" y1="136.00" x2="306.00" y2="114.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,104.00 309.00,114.00 303.00,114.00" fill="var(--text-main, black)" stroke="none" />
+<line x1="306.00" y1="136.00" x2="306.00" y2="158.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="306.00,168.00 303.00,158.00 309.00,158.00" fill="var(--text-main, black)" stroke="none" />
+<text x="322" y="137" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">All-Reduce</text>
+</g>
+</svg>

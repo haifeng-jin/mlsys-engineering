@@ -1,0 +1,28 @@
+<svg viewBox="0 0 550 232" width="550" height="232" xmlns="http://www.w3.org/2000/svg">
+<g transform="translate(113.0,6.0)">
+<rect x="43.75999999999999" y="5" width="16" height="14" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="65.75999999999999" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Weights</text>
+<rect x="155.27999999999997" y="5" width="16" height="14" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="177.27999999999997" y="13" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="start" dominant-baseline="middle">Activations</text>
+<rect x="10" y="72" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="50" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x0</text>
+<line x1="90.00" y1="88.00" x2="96.00" y2="88.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="106.00,88.00 96.00,91.00 96.00,85.00" fill="var(--text-main, black)" stroke="none" />
+<text x="210" y="44" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 0</text>
+<rect x="106" y="56" width="208" height="64" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="122" y="72" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="218" y="72" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="258" y="89" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+<rect x="10" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="50" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">x1</text>
+<line x1="90.00" y1="184.00" x2="96.00" y2="184.00" stroke="var(--text-main, black)" stroke-width="2" stroke-linecap="butt" />
+<polygon points="106.00,184.00 96.00,187.00 96.00,181.00" fill="var(--text-main, black)" stroke="none" />
+<text x="210" y="140" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">GPU 1</text>
+<rect x="106" y="152" width="208" height="64" rx="6" ry="6" fill="none" stroke="var(--text-main, black)" stroke-width="2" />
+<rect x="122" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-2, #61afef)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="162" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Weights</text>
+<rect x="218" y="168" width="80" height="32" rx="6" ry="6" fill="var(--diagram-hue-6, #e5c07b)" stroke="var(--text-main, black)" stroke-width="2" />
+<text x="258" y="185" font-size="18" fill="var(--text-main, black)" font-family="var(--font-main), sans-serif" text-anchor="middle" dominant-baseline="middle">Act</text>
+</g>
+</svg>
